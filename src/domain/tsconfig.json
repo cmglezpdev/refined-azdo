@@ -1,0 +1,19 @@
+// Compiles the domain without the DOM or Node, and lets it import only `@/constants` from the rest of `src`.
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "target": "ESNext",
+    "lib": ["ESNext"],
+    "types": [],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "resolveJsonModule": true,
+    "noUncheckedIndexedAccess": true,
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true,
+    "paths": { "@/constants": ["../constants.ts"] }
+  },
+  "include": ["*.ts"],
+  "exclude": ["*.test.ts"]
+}
