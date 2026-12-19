@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -18,7 +18,7 @@ const importsOf = (path: string) => [...read(path).matchAll(IMPORT)].map((match)
 function resolveImport(from: string, specifier: string): string | null {
   const base = specifier.startsWith('@/') ? join(SRC, specifier.slice(2)) : specifier.startsWith('.') ? resolve(dirname(from), specifier) : null
   if (base === null) return null
-  return ['', '.ts', '.tsx', '/index.ts'].map((ending) => base + ending).find((path) => existsSync(path) && !path.endsWith('/')) ?? null
+  return ['', '.ts', '.tsx', '/index.ts'].map((ending) => base + ending).find((path) => existsSync(path) && statSync(path).isFile()) ?? null
 }
 
 /** Every bare package that `entry` loads, directly or through our own files. */
@@ -83,6 +83,19 @@ describe('conventions', () => {
         .map((color) => `${shown(path)}: ${color}`)
     })
     expect(found, 'Take the color from an Azure DevOps variable, as var(--name, fallback), so light and dark themes both work.').toEqual([])
+  })
+
+  it('finds page elements by structure, not by text that a translation changes', () => {
+    const TEXT_ATTRIBUTE = /\[(aria-label|title|alt|placeholder)\s*[~|^$*]?=/
+    const TEXT_COMPARE = /(textContent|innerText|nodeValue)[^;]*(===|!==|\.test\(|\.includes\(|\.startsWith\(|\.endsWith\(|\.match\()|(\.test|\.match)\([^)]*(textContent|innerText|nodeValue)/
+    const found = sources(/\.(tsx?|css)$/).flatMap((path) =>
+      read(path)
+        .split('\n')
+        .map((line, index) => ({ line: line.replace(/[!=]==\s*''/g, ''), at: `${shown(path)}:${index + 1}` }))
+        .filter(({ line }) => TEXT_ATTRIBUTE.test(line) || TEXT_COMPARE.test(line))
+        .map(({ at }) => at),
+    )
+    expect(found, 'Azure DevOps shows these words in the language of the user. Find the element by a data-azx-* mark, a repos-* class, a __bolt-* id or a role.').toEqual([])
   })
 
   it('the install scripts download the zip that the build makes', () => {

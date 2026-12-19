@@ -51,6 +51,8 @@ button.azx-blame-note:hover, button.azx-blame-note:focus-visible { color: var(--
   font-size: 14px;
 }
 
-/* Monaco sets the box, between the line numbers and the code. The plus or minus sign is in its middle. */
-/* Purple reads on both themes, and no Azure DevOps variable names it. */
+/*
+ * Monaco sets the box, between the line numbers and the code. The plus or minus sign is in its middle.
+ * Purple reads on both themes, and no Azure DevOps variable names it.
+ */
 .azx-other-pr-line { --azx-other-pr: #8764b8; box-shadow: inset -3px 0 0 var(--azx-other-pr); }
