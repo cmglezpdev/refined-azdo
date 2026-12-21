@@ -36,7 +36,7 @@ test('a newer release marks the icon and shows how to update, until the check is
   await title(worker).toBe('Refined AzDO: version 99.0.0 is out')
 
   await openSettings(worker, page)
-  await expect(page.getByText(`Version ${installed}`, { exact: true })).toBeVisible()
+  await expect(page.getByText(`Version ${installed} from GitHub`, { exact: true })).toBeVisible()
   await expect(banner(page).getByRole('heading')).toHaveText('Version 99.0.0 is out')
   await expect(banner(page)).toContainText(`You have version ${installed}.`)
   await expect(banner(page).getByRole('link', { name: "What's new" })).toHaveAttribute('href', releaseUrl('99.0.0'))
@@ -61,7 +61,7 @@ test('a release that is not newer than this one shows nothing', async ({ context
   await remember(worker, installed)
   await badge(worker).toBe('')
   await openSettings(worker, page)
-  await expect(page.getByText(`Version ${installed}`, { exact: true })).toBeVisible()
+  await expect(page.getByText(`Version ${installed} from GitHub`, { exact: true })).toBeVisible()
   await expect(banner(page)).toHaveCount(0)
 })
 
@@ -90,5 +90,30 @@ test('the check reads the latest release from GitHub, and a failed answer keeps 
   await expect.poll(() => calls).toBeGreaterThan(before)
   expect(await stored()).toEqual({ version: '99.1.0', url: releaseUrl('99.1.0') })
   await badge(worker).toBe('NEW')
+  noErrors()
+})
+
+test('a copy from GitHub has an orange icon, until the setting turns it off', async ({ context, page }) => {
+  const worker = await serviceWorker(context)
+  const noErrors = watchErrors(worker)
+  // The browser has no call that reads the icon back, so this keeps the last one set.
+  await worker.evaluate(() => {
+    const action = (globalThis as any).chrome.action
+    const setIcon = action.setIcon.bind(action)
+    action.setIcon = (details: { path: Record<number, string> }) => {
+      ;(globalThis as any).lastIcon = details.path[16]
+      return setIcon(details)
+    }
+  })
+  const icon = () => expect.poll(() => worker.evaluate(() => (globalThis as any).lastIcon as string | undefined))
+
+  await openSettings(worker, page)
+  await expect(page.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', `https://github.com/${GITHUB_REPO}/releases`)
+  const orange = page.getByRole('checkbox', { name: /^Orange icon/ })
+  await expect(orange).toBeChecked()
+  await orange.uncheck()
+  await icon().toBe('/icon-16.png')
+  await orange.check()
+  await icon().toBe('/icon-dev-16.png')
   noErrors()
 })
