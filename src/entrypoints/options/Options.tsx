@@ -2,6 +2,7 @@ import { Fragment, useId, useState, type ReactNode } from 'react'
 import { FEATURE_GROUPS } from '@/app/features'
 import { DEFAULT_SETTINGS, type Settings } from '@/app/settings'
 import { installedVersion, updatedByStore } from '@/app/updates'
+import { GITHUB_REPO } from '@/constants'
 import { STATUSES } from '@/domain/prStatus'
 import { Prompts } from './Prompts'
 import { UpdateBanner } from './UpdateBanner'
@@ -13,10 +14,13 @@ const AUTO_CLOSE: { value: Settings['autoCloseBotSummaries']; label: string; hin
   { value: 'off', label: 'Off', hint: 'Bot comments stay open.' },
 ]
 
-// The store updates what it installed, so its users get no switch for our own check.
-const GROUPS = updatedByStore()
-  ? FEATURE_GROUPS.map((group) => ({ ...group, features: group.features.filter(({ key }) => key !== 'updateCheck') })).filter(({ features }) => features.length)
+const FROM_STORE = updatedByStore()
+const GROUPS = FROM_STORE
+  ? FEATURE_GROUPS.map((group) => ({ ...group, features: group.features.filter(({ githubOnly }) => !githubOnly) })).filter(({ features }) => features.length)
   : FEATURE_GROUPS
+const SOURCE = FROM_STORE
+  ? { name: 'the Chrome Web Store', url: 'https://chromewebstore.google.com/detail/jibefoecmllkdbgnmodladeepcpbjbfd' }
+  : { name: 'GitHub', url: `https://github.com/${GITHUB_REPO}/releases` }
 
 export function Options() {
   const { settings, status, change } = useDraft()
@@ -26,7 +30,12 @@ export function Options() {
       <header>
         <div className="title">
           <h1>Refined AzDO</h1>
-          <span className="hint">Version {installedVersion()}</span>
+          <span className="hint">
+            Version {installedVersion()} from{' '}
+            <a className="link" href={SOURCE.url} target="_blank" rel="noreferrer">
+              {SOURCE.name}
+            </a>
+          </span>
         </div>
         <Status status={status} />
       </header>

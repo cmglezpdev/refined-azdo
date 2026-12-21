@@ -56,10 +56,13 @@ Every feature is on at first. You can turn each one off in the [settings](#setti
 | Feature | Description |
 | --- | --- |
 | **New versions** | When a new release is out, the extension's icon shows **NEW**. Click it, and the settings page says what changed and how to update. |
+| **Orange icon** | The copy from GitHub has an orange icon, so you can tell it apart from the copy from the Chrome Web Store when both are installed. You can turn it off in the settings. |
 
 ## Install
 
-The extension is not in the Chrome Web Store. Each release has a zip with the built extension, so you do not need Node.js or a copy of this repository. To change the code, see [Contributing](#contributing).
+Install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/jibefoecmllkdbgnmodladeepcpbjbfd), and the browser updates it for you. Each new version reaches the store after Google reviews it.
+
+To get each release as soon as it is out, install the copy from GitHub with the steps below. Each release has a zip with the built extension, so you do not need Node.js or a copy of this repository. The settings page says which copy you have. To change the code, see [Contributing](#contributing).
 
 ### 1. Download the extension
 

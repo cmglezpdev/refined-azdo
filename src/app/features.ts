@@ -6,6 +6,8 @@ interface FeatureGroup<Key extends string> {
     hint: string
     /** The settings page shows this one only while the other is on. */
     needs?: Key
+    /** Only for a copy from GitHub. The settings page of a copy from the Chrome Web Store leaves it out. */
+    githubOnly?: true
   }[]
 }
 
@@ -55,7 +57,20 @@ const GROUPS = [
   },
   {
     title: 'Extension',
-    features: [{ key: 'updateCheck', label: 'New versions', hint: 'Asks GitHub for the latest release every few hours, and marks the icon when there is a new one.' }],
+    features: [
+      {
+        key: 'updateCheck',
+        label: 'New versions',
+        hint: 'Asks GitHub for the latest release every few hours, and marks the icon when there is a new one.',
+        githubOnly: true,
+      },
+      {
+        key: 'orangeIcon',
+        label: 'Orange icon',
+        hint: 'Tells this copy from GitHub apart from the one in the Chrome Web Store, when both are installed.',
+        githubOnly: true,
+      },
+    ],
   },
 ] as const satisfies readonly FeatureGroup<string>[]
 
