@@ -74,6 +74,13 @@ export interface Requests {
    * request when the last one was under 5 seconds ago, and never asks again.
    */
   'azx:load-more-rows': null
+  /**
+   * Sent to a section of the PR list that Azure DevOps splits into tabs by the user's vote. Shows the PRs of
+   * every tab in one list. Send it again when the page changes, because a reload puts the tab's PRs back.
+   */
+  'azx:show-every-vote': null
+  /** Sent to such a section. Shows only the PRs of its selected tab again. */
+  'azx:show-vote-tab': null
   /** Sent to an empty element. Shows a read-only editor in it, or replaces the one it has. */
   'azx:show-file': { path: string; text: string }
   /** Sent to an element that shows a file. Frees the editor. */

@@ -16,6 +16,7 @@ Every feature is on at first. You can turn each one off in the [settings](#setti
 | **Comment preview** | Hover the count to read the open comments, grouped by author. Each one shows its file, line and age, and links to its thread. |
 | **Filters** | Four more fields in the filter bar of **Mine** and **Active**: tags, open comments from other people, conflicts and last update. On **Active** a filter looks at every open pull request, not only the first page. It stays on when you open a pull request and come back. |
 | **Tabs for your own pull requests** | On **Mine**, your section gets tabs for the ones with open comments from other people and the ones with conflicts, with their counts. |
+| **Assigned to me by open comments** | On **Mine**, **Waiting for author** in **Assigned to me** keeps only the pull requests where you voted Waiting for author and a comment is still open. When the author resolves every comment, the pull request moves to **Active**. Your vote stays as it is. Hover a tab to read what it holds. |
 | **Stacked pull requests** | `after !123` means the pull request builds on !123. Hover it to see how many commits the branch is behind. |
 | **Status** | An icon before the title shows what the pull request waits on: a work item, an approval, open comments, or its build. Its shape says which step, and its color how it stands. Hover it to read the status, every step in order, and the steps of a running build. In the settings, turn off each status you do not want to see. |
 

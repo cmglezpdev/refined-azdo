@@ -49,3 +49,5 @@
 /* What `with-tabs` does to the header of a section with native tabs. */
 .repos-pr-section-header:has(.azx-section-tabs) { padding-bottom: 0; }
 .azx-section-tabs { display: block; padding-left: 4px; }
+/* Ours take their place, with every vote in one list. */
+.repos-pr-section-card:has(.azx-section-tabs) .repos-pr-section-tabs { display: none; }
