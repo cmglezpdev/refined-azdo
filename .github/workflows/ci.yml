@@ -2,9 +2,12 @@ name: CI
 
 on:
   pull_request:
+    # `edited` checks the title again after a rename.
+    types: [opened, edited, synchronize, reopened]
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -26,6 +29,27 @@ jobs:
         with:
           node-version: 26
           cache: pnpm
+      # A squash merge makes the title the commit subject, and release-please skips a subject in another form.
+      - name: Check the title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          printf '%s\n' "$TITLE" | grep -Eq '^(feat|fix|perf|docs|chore|ci|refactor|test|build|style|revert)(\([a-z0-9-]+\))?!?: .' \
+            || { echo "Write the title as type(scope): subject, for example fix(blame): ..."; exit 1; }
+      - name: Leave the version to the Release workflow
+        if: ${{ !startsWith(github.head_ref, 'release-please--') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          changed=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[]
+            | select(.filename == "CHANGELOG.md" or .filename == ".release-please-manifest.json"
+              or (.filename == "package.json" and ((.patch // "") | test("\n[-+] *\"version\""))))
+            | .filename')
+          if [ -n "$changed" ]; then
+            echo "The Release workflow writes the version and the changelog. Undo the change to: $changed"
+            exit 1
+          fi
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test

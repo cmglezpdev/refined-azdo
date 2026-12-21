@@ -9,7 +9,7 @@
     "dev": "wxt",
     "build": "wxt build",
     "zip": "wxt zip",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p src/domain",
     "test": "vitest run",
     "e2e": "wxt build && playwright test",
     "store-images": "wxt build && node store/capture.ts",

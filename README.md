@@ -146,7 +146,7 @@ While you work, use `pnpm dev` instead. It starts a browser with the extension a
 | `pnpm e2e` | Builds the extension and runs the browser tests. |
 | `pnpm zip` | Builds the same zip as a release, in `.output`. |
 
-See [AGENTS.md](AGENTS.md) for the layout and the rules of the code.
+`pnpm typecheck` and `pnpm test` also check the rules of the code: `src/domain/tsconfig.json` keeps the domain pure, and `src/conventions.test.ts` checks the rest.
 
 ### Open a pull request
 
