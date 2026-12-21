@@ -1,5 +1,5 @@
 import type { BrowserContext, Page } from '@playwright/test'
-import { expect, LIST_USER, LIVE, mockPrList, rawThread, test, type ListedPr } from './harness'
+import { expect, LIST_USER, LIVE, mockPrList, rawThread, saveSettings, test, type ListedPr } from './harness'
 
 const list = (tab: string) => `${LIVE.repo}/pullrequests?_a=${tab}`
 const others = () => [rawThread('Ana Ruiz', 'Rename this')]
@@ -13,9 +13,20 @@ const MINE: ListedPr[] = [
   { id: 106, updatedDaysAgo: 20, conflicts: true, threads: others() },
   { id: 105, updatedDaysAgo: 40, threads: [rawThread('Ana Ruiz', 'Done', { status: 'fixed' })] },
 ]
+/** I wait for the author of 58, but it has no open comment, so it is on Active. */
 const ASSIGNED: ListedPr[] = [
   { id: 59, author: 'Ana Ruiz', vote: 0, updatedDaysAgo: 1, conflicts: true },
   { id: 58, author: 'Ana Ruiz', vote: -5, updatedDaysAgo: 1 },
+]
+/** My vote on each, and the comments that decide where a wait for the author goes. */
+const REVIEWS: ListedPr[] = [
+  { id: 59, author: 'Ana Ruiz', vote: 0 },
+  { id: 58, author: 'Ana Ruiz', vote: -5, threads: [rawThread(LIST_USER, 'Rename this')] },
+  { id: 57, author: 'Ana Ruiz', vote: -5, threads: [rawThread(LIST_USER, 'Rename this', { status: 'fixed' })], conflicts: true },
+  { id: 56, author: 'Ana Ruiz', vote: -5, threads: [rawThread('Cursor', 'Cursor Bugbot has reviewed your changes and found no new issues.')] },
+  { id: 55, author: 'Ana Ruiz', vote: 10, conflicts: true },
+  { id: 54, author: 'Ana Ruiz', vote: 5 },
+  { id: 53, author: 'Ana Ruiz', vote: -10 },
 ]
 
 const section = (page: Page, title: string) => page.locator('.repos-pr-section-card').filter({ has: page.getByRole('heading', { name: title }) })
@@ -37,7 +48,7 @@ async function pick(page: Page, name: string, choice: string) {
 async function openMine(context: BrowserContext, page: Page) {
   await mockPrList(context, { mine: MINE, assigned: ASSIGNED })
   await page.goto(list('mine'))
-  await expectShown(page, [109, 108, 107, 106, 105, 59])
+  await expectShown(page, [109, 108, 107, 106, 105, 59, 58])
 }
 
 test('each filter narrows the list, and together they narrow it more', async ({ context, page }) => {
@@ -49,27 +60,27 @@ test('each filter narrows the list, and together they narrow it more', async ({ 
   await expect(page.getByRole('menuitemcheckbox')).toHaveText(['3.4.0', '3.10.0', 'hotfix'])
   await option(page, '3.4.0').click()
   await expectShown(page, [108])
-  await expect(status(page)).toHaveText('1 of 6')
+  await expect(status(page)).toHaveText('1 of 7')
   await option(page, 'hotfix').click()
   await expectShown(page, [109, 108, 107])
   await expect(field(page, 'Tags')).toHaveText('3.4.0, hotfix')
   await page.getByRole('menuitem', { name: 'Clear selection' }).click()
-  await expectShown(page, [109, 108, 107, 106, 105, 59])
+  await expectShown(page, [109, 108, 107, 106, 105, 59, 58])
   await expect(field(page, 'Tags')).toHaveText('Tags')
 
   // Azure DevOps counts my note on 107 as an open comment. It is not from someone else.
   await pick(page, 'Comments', 'Open comments from others')
   await expectShown(page, [109, 106])
   await pick(page, 'Comments', 'No open comments from others')
-  await expectShown(page, [108, 107, 105, 59])
+  await expectShown(page, [108, 107, 105, 59, 58])
 
   await pick(page, 'Conflicts', 'No conflicts')
-  await expectShown(page, [107, 105])
+  await expectShown(page, [107, 105, 58])
   await pick(page, 'Updated', 'Last 7 days')
-  await expectShown(page, [107])
+  await expectShown(page, [107, 58])
   await pick(page, 'Updated', 'More than 30 days ago')
   await expectShown(page, [105])
-  await expect(status(page)).toHaveText('1 of 6')
+  await expect(status(page)).toHaveText('1 of 7')
   await expect(field(page, 'Updated')).toHaveAccessibleName('Updated: More than 30 days ago')
 })
 
@@ -77,14 +88,14 @@ test('my own section has tabs that count the open comments and the conflicts', a
   await openMine(context, page)
   const tabs = section(page, 'Created by me').getByRole('tab')
   await expect(tabs).toHaveText(['All5', 'Open comments2', 'Conflicts2'])
-  await expect(section(page, 'Assigned to me').getByRole('tab')).toHaveText(['Active1', 'Waiting for author1'])
+  await expect(section(page, 'Assigned to me').getByRole('tab')).toHaveText(['Active2'])
 
   await tabs.nth(1).click()
   await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true')
-  await expectShown(page, [109, 106, 59])
+  await expectShown(page, [109, 106, 59, 58])
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('Enter')
-  await expectShown(page, [108, 106, 59])
+  await expectShown(page, [108, 106, 59, 58])
 
   // The counts follow the filter bar. A tab that it empties goes away, and the section shows the rest.
   await toggleBar(page)
@@ -103,7 +114,7 @@ test('a section with nothing to tell apart has no tabs', async ({ context, page 
   await mockPrList(context, { mine: [{ id: 109 }, { id: 108, threads: myNote() }], assigned: ASSIGNED })
   await page.goto(list('mine'))
   await expect(page.getByRole('button', { name: 'Open comments: Your notes 1' })).toBeVisible()
-  await expect(section(page, 'Assigned to me').getByRole('tab')).toHaveCount(2)
+  await expect(section(page, 'Assigned to me').getByRole('tab')).toHaveText(['Active2'])
   await expect(section(page, 'Created by me').getByRole('tab')).toHaveCount(0)
 })
 
@@ -112,30 +123,60 @@ test('the filter and the tab survive opening a PR and a reload, and the X clears
   await toggleBar(page)
   await pick(page, 'Updated', 'Last 30 days')
   await section(page, 'Created by me').getByRole('tab', { name: /^Conflicts/ }).click()
-  await expectShown(page, [108, 106, 59])
+  await expectShown(page, [108, 106, 59, 58])
 
   await page.locator('.repos-pr-list [role=row]:visible').first().click()
   await expect(page).toHaveURL(/pullrequest\/108/)
   await page.goBack()
   await expect(field(page, 'Updated')).toHaveText('Last 30 days')
-  await expectShown(page, [108, 106, 59])
+  await expectShown(page, [108, 106, 59, 58])
   await page.reload()
   await expect(field(page, 'Updated')).toHaveText('Last 30 days')
-  await expectShown(page, [108, 106, 59])
+  await expectShown(page, [108, 106, 59, 58])
 
   // A closed bar filters nothing, and stays closed.
   await toggleBar(page)
   await expect(bar(page)).toHaveCount(0)
   await section(page, 'Created by me').getByRole('tab', { name: 'All' }).click()
-  await expectShown(page, [109, 108, 107, 106, 105, 59])
+  await expectShown(page, [109, 108, 107, 106, 105, 59, 58])
   await toggleBar(page)
-  await expectShown(page, [109, 108, 107, 106, 59])
+  await expectShown(page, [109, 108, 107, 106, 59, 58])
 
   await bar(page).getByRole('button', { name: 'Clear and dismiss filters' }).click()
-  await expectShown(page, [109, 108, 107, 106, 105, 59])
+  await expectShown(page, [109, 108, 107, 106, 105, 59, 58])
   await toggleBar(page)
   await expect(field(page, 'Updated')).toHaveText('Updated')
   await expect(status(page)).toBeEmpty()
+})
+
+test('Assigned to me keeps on Waiting for author only the PRs with an open comment, and the setting brings back the native tabs', async ({ context, page }) => {
+  await mockPrList(context, { assigned: REVIEWS })
+  await page.goto(list('mine'))
+  const tabs = section(page, 'Assigned to me').getByRole('tab')
+  await expect(tabs).toHaveText(['Active3', 'Waiting for author1', 'Reviewed3'])
+  await expectShown(page, [59, 57, 56])
+
+  await tabs.nth(1).hover()
+  await expect(page.getByRole('tooltip')).toHaveText(/^You voted Waiting for author and a comment is still open/)
+  await expect(tabs.nth(1)).toHaveAccessibleDescription(/^You voted Waiting for author/)
+  await tabs.nth(1).click()
+  await expectShown(page, [58])
+  await tabs.nth(2).click()
+  await expectShown(page, [55, 54, 53])
+  await page.reload()
+  await expect(tabs.nth(2)).toHaveAttribute('aria-selected', 'true')
+  await expectShown(page, [55, 54, 53])
+
+  // The counts follow the filter bar, and a tab that it empties goes away.
+  await toggleBar(page)
+  await pick(page, 'Conflicts', 'Has conflicts')
+  await expect(tabs).toHaveText(['Active1', 'Reviewed1'])
+  await expectShown(page, [55])
+  await toggleBar(page)
+
+  await saveSettings(context, { reviewTabs: false })
+  await expect(tabs).toHaveText(['Active1', 'Waiting for author3', 'Reviewed3'])
+  await expectShown(page, [59])
 })
 
 test('on Mine, finds a PR far below the rows that Azure DevOps draws, and the arrow keys reach it', async ({ context, page }) => {

@@ -1,4 +1,4 @@
-import type { Change, Comment, Commit, Conflict, FileMap, Person, PullRequest, RepoRef, Thread, ThreadStatus } from '@/domain/model'
+import type { Change, Comment, Commit, Conflict, FileMap, Person, PullRequest, RepoRef, Thread, ThreadStatus, Vote } from '@/domain/model'
 import type { Check, CheckKind, CheckState, Run, StageState } from '@/domain/prStatus'
 import type { PrCommits } from '@/domain/stack'
 import type { Revision } from '@/domain/blame'
@@ -105,7 +105,7 @@ interface RawPullRequest {
   isDraft?: boolean
   mergeStatus?: string
   /** `vote`: 10 approved, 5 approved with suggestions, 0 none, -5 waiting for the author, -10 rejected. */
-  reviewers?: { vote: number; displayName: string; isRequired?: boolean }[]
+  reviewers?: { id: string; vote: number; displayName: string; isRequired?: boolean }[]
   /** Left out when there are none. */
   labels?: { name: string; active: boolean }[]
   createdBy: RawIdentity
@@ -116,6 +116,8 @@ interface RawPullRequest {
   lastMergeTargetCommit?: { commitId: string }
   repository: { id: string; project: { id: string } }
 }
+
+const toVote = (vote: number): Vote => (vote > 0 ? 'approved' : vote === -5 ? 'waiting' : vote === -10 ? 'rejected' : 'none')
 
 const toPullRequest = (repoRef: RepoRef, raw: RawPullRequest): PullRequest => ({
   id: raw.pullRequestId,
@@ -134,6 +136,7 @@ const toPullRequest = (repoRef: RepoRef, raw: RawPullRequest): PullRequest => ({
     waiting: (raw.reviewers ?? []).filter(({ vote }) => vote === -5).length,
     rejected: (raw.reviewers ?? []).filter(({ vote }) => vote === -10).length,
   },
+  reviewers: (raw.reviewers ?? []).map(({ id, vote }) => ({ id, vote: toVote(vote) })),
   requiredReviewers: (raw.reviewers ?? [])
     .filter(({ isRequired }) => isRequired)
     .map(({ displayName, vote }) => ({ name: displayName, vote: vote > 0 ? 'approved' : vote === -10 ? 'rejected' : 'none' })),

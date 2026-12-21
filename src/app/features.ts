@@ -19,6 +19,11 @@ const GROUPS = [
       { key: 'commentPreview', label: 'Comment preview', hint: 'Hover the count to read the open comments.', needs: 'commentAuthors' },
       { key: 'prFilters', label: 'Filters', hint: 'More fields in the filter bar, for tags, open comments, conflicts and last update.' },
       { key: 'sectionTabs', label: 'Tabs for your own pull requests', hint: 'One for open comments and one for conflicts, with their counts.' },
+      {
+        key: 'reviewTabs',
+        label: 'Assigned to me by open comments',
+        hint: 'Waiting for author keeps only the pull requests with an open comment. The rest go back to Active.',
+      },
       { key: 'stackPills', label: 'Stacked pull requests', hint: 'Shows "after !123" on a pull request that builds on !123.' },
       {
         key: 'prStatus',

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { countViews, isSet, matches, NO_FILTER, type PrFacts, type PrFilter } from './prFilter'
+import { countTabs, isSet, matches, NO_FILTER, ownTabs, type PrFacts, type PrFilter } from './prFilter'
 
 const NOW = Date.parse('2026-12-14T12:00:00Z')
 const daysAgo = (days: number) => new Date(NOW - days * 24 * 60 * 60 * 1000).toISOString()
@@ -59,7 +59,7 @@ test('an unknown fact never hides a PR, and a known one still does', () => {
   expect(passes(filter, { ...UNKNOWN, conflicts: false })).toBe(false)
 })
 
-const tabs = (prs: PrFacts[]) => countViews(prs, NOW).map(({ label, count }) => `${label} ${count}`)
+const tabs = (prs: PrFacts[]) => countTabs(ownTabs(NOW), prs).map(({ label, count }) => `${label} ${count}`)
 
 test('a section offers the views that have PRs', () => {
   expect(tabs([pr(), pr({ openComments: true }), pr({ openComments: true, conflicts: true })])).toEqual(['All 3', 'Open comments 2', 'Conflicts 1'])

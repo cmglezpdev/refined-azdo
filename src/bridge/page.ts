@@ -78,6 +78,34 @@ function loadMoreRows(list: HTMLElement) {
   }
 }
 
+interface VoteSection {
+  query: { groupByVote?: boolean }
+  allPullRequests: { id: number }[]
+  /** An observable array of the PRs that the list shows. */
+  pullRequests: { value: { id: number }[] }
+  tabInfo: { selectedTabId: { value: string }; setSelectedTab(id: string): void }
+}
+
+function findVoteSection(card: Element): VoteSection | undefined {
+  for (const { memoizedProps } of fibers(card)) {
+    const section = memoizedProps?.section as Partial<VoteSection> | undefined
+    if (section?.query) return section.query.groupByVote ? (section as VoteSection) : undefined
+  }
+}
+
+/** Only when the list differs, because each change draws the list again. */
+function showEveryVote(card: HTMLElement) {
+  const section = findVoteSection(card)
+  if (!section) return
+  const [all, shown] = [section.allPullRequests, section.pullRequests.value]
+  if (all.length !== shown.length || all.some((pr, index) => pr.id !== shown[index]!.id)) section.pullRequests.value = all
+}
+
+function showVoteTab(card: HTMLElement) {
+  const tabs = findVoteSection(card)?.tabInfo
+  tabs?.setSelectedTab(tabs.selectedTabId.value)
+}
+
 interface Model {
   getLineCount(): number
   getLineContent(line: number): string
@@ -291,6 +319,8 @@ export function startPageBridge() {
   on('azx:draw-all-rows', drawAllRows)
   on('azx:draw-rows-in-view', drawRowsInView)
   on('azx:load-more-rows', loadMoreRows)
+  on('azx:show-every-vote', showEveryVote)
+  on('azx:show-vote-tab', showVoteTab)
   on('azx:show-file', showFile)
   on('azx:close-file', closeFile)
   on('azx:reserve-line-end', reserveLineEnd)

@@ -56,7 +56,7 @@ function Features({ route, settings }: { route: Route; settings: Settings }) {
             <PrList repoRef={route.repoRef} settings={settings} />
           </Contained>
           {/* Filters draw every row, and these tabs go back years. */}
-          {(settings.prFilters || settings.sectionTabs) && route.tab !== 'completed' && route.tab !== 'abandoned' && (
+          {(settings.prFilters || settings.sectionTabs || settings.reviewTabs) && route.tab !== 'completed' && route.tab !== 'abandoned' && (
             <Contained key={`filters-${repoUrl(route.repoRef)}`}>
               <PrFilters repoRef={route.repoRef} settings={settings} />
             </Contained>
