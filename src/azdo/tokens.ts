@@ -1,10 +1,7 @@
 import { browser } from 'wxt/browser'
 import { parseOrg } from './org'
 
-/**
- * A personal access token that reads one organization when the sign-in there has expired. Only the service
- * worker and the settings page read one. It stays in `storage.local`, so it never syncs to another device.
- */
+/** A personal access token that reads one organization when the sign-in there has expired. */
 export interface OrgToken {
   token: string
   /** The display name of the account that the token belongs to, when the settings page checked it. */
@@ -13,43 +10,55 @@ export interface OrgToken {
   addedOn: string
 }
 
-/** Each organization has its own key, so saving one never writes over another. */
-const PREFIX = 'org-token:'
-const keyOf = (org: string) => PREFIX + org.toLowerCase()
+/*
+ * The tokens are in the extension's own IndexedDB. Only the service worker and the settings page can open it. A
+ * content script can read all of `storage.local`, so a page that breaks out of its sandbox could too.
+ */
+const DATABASE = 'org-tokens'
+const STORE = 'tokens'
 
-const isOrgToken = (value: unknown): value is OrgToken => {
-  const { token, account, addedOn } = (value ?? {}) as Partial<OrgToken>
-  return typeof token === 'string' && typeof account === 'string' && typeof addedOn === 'string'
+const openDatabase = () =>
+  new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open(DATABASE, 1)
+    request.onupgradeneeded = () => request.result.createObjectStore(STORE)
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error)
+  })
+
+async function inStore<T>(mode: IDBTransactionMode, ask: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  const database = await openDatabase()
+  try {
+    return await new Promise<T>((resolve, reject) => {
+      const transaction = database.transaction(STORE, mode)
+      const request = ask(transaction.objectStore(STORE))
+      transaction.oncomplete = () => resolve(request.result)
+      transaction.onabort = () => reject(transaction.error)
+    })
+  } finally {
+    database.close()
+  }
 }
 
 /** By organization name, in lowercase. */
 export async function loadTokens(): Promise<Map<string, OrgToken>> {
-  const stored = await browser.storage.local.get(null)
-  return new Map(
-    Object.entries(stored).flatMap(([key, value]) => (key.startsWith(PREFIX) && isOrgToken(value) ? [[key.slice(PREFIX.length), value]] : [])),
-  )
+  const [names, entries] = await Promise.all([
+    inStore('readonly', (store) => store.getAllKeys()),
+    inStore<OrgToken[]>('readonly', (store) => store.getAll()),
+  ])
+  return new Map(entries.map((entry, index) => [String(names[index]), entry]))
 }
 
 export async function tokenFor(orgUrl: string): Promise<string | null> {
   const org = parseOrg(orgUrl)
   if (!org) return null
-  const key = keyOf(org.name)
-  const value = (await browser.storage.local.get(key))[key]
-  return isOrgToken(value) ? value.token : null
+  const entry = await inStore<OrgToken | undefined>('readonly', (store) => store.get(org.name.toLowerCase()))
+  return entry?.token ?? null
 }
 
 /** Replaces the organization's token, if it had one. */
-export const saveToken = (org: string, entry: OrgToken) => browser.storage.local.set({ [keyOf(org)]: entry })
+export const saveToken = (org: string, entry: OrgToken) => inStore('readwrite', (store) => store.put(entry, org.toLowerCase()))
 
-export const removeToken = (org: string) => browser.storage.local.remove(keyOf(org))
-
-export const onTokensChanged = (listener: () => void) => {
-  const onChanged = (changes: Record<string, unknown>) => {
-    if (Object.keys(changes).some((key) => key.startsWith(PREFIX))) listener()
-  }
-  browser.storage.local.onChanged.addListener(onChanged)
-  return () => browser.storage.local.onChanged.removeListener(onChanged)
-}
+export const removeToken = (org: string) => inStore('readwrite', (store) => store.delete(org.toLowerCase()))
 
 /*
  * A content script cannot open an extension page, so it asks the service worker to open the settings page on the

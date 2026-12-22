@@ -1,25 +1,22 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useToast } from '@/app/toast'
-import { getMe, TokenRejected } from '@/azdo/client'
-import { loadTokens, onTokensChanged, orgUrlInHash, removeToken, saveToken, type OrgToken } from '@/azdo/tokens'
+import { canReadCode, getMe, TokenRejected } from '@/azdo/client'
+import { loadTokens, orgUrlInHash, removeToken, saveToken, type OrgToken } from '@/azdo/tokens'
 import { parseOrg } from '@/azdo/org'
 
 type Check = { kind: 'idle' } | { kind: 'checking' } | { kind: 'saved'; account: string } | { kind: 'failed'; message: string }
 
-function useTokens(): Map<string, OrgToken> | null {
+function useTokens() {
   const [tokens, setTokens] = useState<Map<string, OrgToken> | null>(null)
-  useEffect(() => {
-    const load = () => void loadTokens().then(setTokens)
-    load()
-    return onTokensChanged(load)
-  }, [])
-  return tokens
+  const reload = useCallback(async () => setTokens(await loadTokens()), [])
+  useEffect(() => void reload(), [reload])
+  return { tokens, reload }
 }
 
 export function Tokens() {
   const id = useId()
   const toast = useToast()
-  const tokens = useTokens()
+  const { tokens, reload } = useTokens()
   const [address, setAddress] = useState('')
   const [token, setToken] = useState('')
   const [check, setCheck] = useState<Check>({ kind: 'idle' })
@@ -53,7 +50,12 @@ export function Tokens() {
     try {
       const me = await getMe(org.url, typed)
       if (!me) throw new TokenRejected()
+      if (!(await canReadCode(org.url, typed))) {
+        const message = 'This token cannot read pull requests. Create one with the scope Code (Read). Nothing was saved.'
+        return setCheck({ kind: 'failed', message })
+      }
       await saveToken(org.name, { token: typed, account: me.name, addedOn: new Date().toISOString() })
+      await reload()
       setToken('')
       setCheck({ kind: 'saved', account: me.name })
     } catch (error) {
@@ -66,8 +68,8 @@ export function Tokens() {
   }
 
   const remove = (name: string, entry: OrgToken) => {
-    void removeToken(name)
-    toast({ text: `Removed the token for ${name}`, action: { label: 'Undo', run: () => void saveToken(name, entry) } })
+    void removeToken(name).then(reload)
+    toast({ text: `Removed the token for ${name}`, action: { label: 'Undo', run: () => void saveToken(name, entry).then(reload) } })
   }
 
   return (

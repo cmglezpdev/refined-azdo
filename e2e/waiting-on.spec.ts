@@ -1,5 +1,5 @@
 import type { BrowserContext, Page } from '@playwright/test'
-import { expect, LIVE, mockJson, rawThread, signInAs, test } from './harness'
+import { expect, LIVE, mockJson, rawThread, savedTokens, signInAs, test } from './harness'
 
 const PR = `${LIVE.repo}/pullrequest/${LIVE.prId}`
 const AUTHOR = LIVE.authorId
@@ -55,10 +55,10 @@ async function signInWithToken(context: BrowserContext, token: string, { accepte
           ? scope.realFetch(url)
           : Promise.resolve(Response.json({ message: 'TF400813' }, { status: 401 }))
       }
-      return scope.chrome.storage.local.set({ 'org-token:consultations': { token, account: 'Ana', addedOn: '2026-12-01T00:00:00Z' } })
     },
     [token, accepted] as const,
   )
+  await savedTokens(context, { org: 'consultations', token })
   return () => worker.evaluate(() => (globalThis as any).calls as WorkerCall[])
 }
 
@@ -218,6 +218,21 @@ test('reads another organization with its saved token when the sign-in there has
     expect.arrayContaining(['/hue_out_there/_apis/git/repositories/hue_out_there/pullRequests/38', '/hue_out_there/_apis/git/repositories/hue_out_there/pullRequests/39']),
   )
   for (const call of made) expect(call).toMatchObject({ authorization: `Basic ${btoa(':read-only')}`, credentials: 'omit' })
+})
+
+test('a token that stopped working does not hide what the sign-in can still read', async ({ context, page }) => {
+  await serve(context, { description: `${OPEN} ${MERGED}` })
+  await savedTokens(context, { org: 'consultations', token: 'expired' })
+  const worker = context.serviceWorkers()[0]!
+  await worker.evaluate(() => {
+    const scope = globalThis as any
+    const realFetch = scope.fetch
+    scope.fetch = (url: string, init: { headers: Record<string, string> }) =>
+      init.headers.authorization ? Promise.resolve(Response.json({ message: 'TF400813' }, { status: 401 })) : realFetch(url, init)
+  })
+  await page.goto(PR)
+  await expect(summary(page)).toHaveText('1 open, 1 merged')
+  await expect(panel(page)).not.toContainText('stopped working')
 })
 
 test('says when the saved token stopped working, and opens the settings on its form', async ({ context, page }) => {

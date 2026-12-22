@@ -68,7 +68,7 @@ FILE AND FOLDER ICONS
 
 PRIVACY
 
-The extension talks only to Azure DevOps, with your browser's own session. It has no server and no tracking. Your settings stay in your browser's sync storage.
+The extension talks only to Azure DevOps, with your browser's own session. It has no server and no tracking. Your settings stay in your browser's sync storage. If you add a read-only token for another organization, it stays in this browser and goes only to that organization.
 
 Open source under the MIT license: https://github.com/cmglezpdev/refined-azdo
 
@@ -119,7 +119,7 @@ Used only by the update check of copies installed from a GitHub release zip. An 
 Host permissions (https://dev.azure.com/* and https://*.visualstudio.com/*):
 
 ```text
-The extension changes the Azure DevOps pages on these hosts, and reads pull requests, comments, commits, builds and work items from the Azure DevOps API with the user's own session. The Waiting on section reads pull requests from other organizations on these hosts, which a page cannot do because of CORS. It runs on no other site.
+The extension changes the Azure DevOps pages on these hosts, and reads pull requests, comments, commits, builds and work items from the Azure DevOps API with the user's own session. The Waiting on section reads pull requests from other organizations on these hosts, which a page cannot do because of CORS. It uses the user's session there, or a read-only token that the user saved for that organization. It runs on no other site.
 ```
 
 ### Remote code

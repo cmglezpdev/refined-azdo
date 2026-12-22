@@ -117,6 +117,17 @@ export async function getMe(orgUrl: string, token?: string): Promise<{ id: strin
   return user.descriptor.startsWith('System:PublicAccess') ? null : { id: user.id, name: user.providerDisplayName }
 }
 
+/** Whether the token has the scope Code (Read). Any token passes `getMe`, but only one with that scope reads a PR. */
+export async function canReadCode(orgUrl: string, token: string): Promise<boolean> {
+  try {
+    await request(`${orgUrl}/_apis/git/repositories?${API}`, { token })
+    return true
+  } catch (error) {
+    if (error instanceof AzdoError && (error.status === 401 || error.status === 403)) return false
+    throw error
+  }
+}
+
 interface RawPullRequest {
   pullRequestId: number
   title: string

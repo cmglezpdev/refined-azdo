@@ -73,6 +73,24 @@ export async function saveSettings(context: BrowserContext, settings: Partial<Se
   await worker.evaluate((stored) => (globalThis as any).chrome.storage.sync.set(stored), Object.fromEntries(items))
 }
 
+type SavedToken = { token: string; account: string; addedOn: string }
+
+/** The saved tokens by organization, from the extension's own database. With `add`, saves that one first. */
+export async function savedTokens(context: BrowserContext, add?: { org: string; token: string }): Promise<Record<string, SavedToken>> {
+  const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'))
+  return worker.evaluate(async (add) => {
+    const done = (request: any) => new Promise<any>((resolve, reject) => ((request.onsuccess = () => resolve(request.result)), (request.onerror = reject)))
+    const opening = (globalThis as any).indexedDB.open('org-tokens', 1)
+    opening.onupgradeneeded = () => opening.result.createObjectStore('tokens')
+    const database = await done(opening)
+    const store = database.transaction('tokens', 'readwrite').objectStore('tokens')
+    if (add) await done(store.put({ token: add.token, account: 'Ana', addedOn: '2026-12-01T00:00:00Z' }, add.org))
+    const [names, entries] = [await done(store.getAllKeys()), await done(store.getAll())]
+    database.close()
+    return Object.fromEntries(names.map((name: string, index: number) => [name, entries[index]]))
+  }, add)
+}
+
 let nextThreadId = 900_000
 
 /** A thread in the shape the Azure DevOps API returns. */

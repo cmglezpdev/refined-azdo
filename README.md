@@ -109,6 +109,7 @@ Use the same folder each time, because the browser gives an unpacked extension i
 | **Bot names** | Display names of your review bots, one per line. | `Cursor` |
 | **Close bot summary comments** | Only on your pull requests, on every one you open, or off. | Only on yours |
 | **Prompts** | Edit, add or remove the prompts that the copy buttons fill in. | One of each kind |
+| **Organization tokens** | A read-only token for each other organization, so **Waiting on** shows its pull requests without a sign-in there. | None |
 
 ## Privacy
 
@@ -116,7 +117,7 @@ The extension talks to Azure DevOps, with the session of your browser. It has no
 
 Every few hours it also asks GitHub for the latest release of this repository. That call has no sign-in and sends nothing from Azure DevOps. To stop it, turn off **New versions** in the settings.
 
-The **Waiting on** section writes nothing to the pull request. What you hide there is saved in this browser only. When a linked pull request is in another organization, the extension reads it from there, with your sign-in to that organization.
+The **Waiting on** section writes nothing to the pull request. What you hide there is saved in this browser only. When a linked pull request is in another organization, the extension reads it from there, with your sign-in to that organization or with the token you saved for it. A token stays in this browser, unencrypted, and goes only to its own organization.
 
 ## Status
 

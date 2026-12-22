@@ -26,16 +26,26 @@ const isQuestion = (message: unknown): message is Question => {
   return type === 'azx:pull-request' && ORG_URL.test(repoRef?.orgUrl ?? '') && Number.isInteger(prId)
 }
 
+/** A token that stopped working must not hide a status that the sign-in can still read. */
+async function readPullRequest(repoRef: RepoRef, prId: number): Promise<PullRequest> {
+  const token = await tokenFor(repoRef.orgUrl)
+  if (!token) return getPullRequest(repoRef, prId)
+  try {
+    return await getPullRequest(repoRef, prId, token)
+  } catch (error) {
+    if (!(error instanceof TokenRejected)) throw error
+    return getPullRequest(repoRef, prId).catch(() => Promise.reject(error))
+  }
+}
+
 export function answerOtherOrg() {
   browser.runtime.onMessage.addListener((message: unknown, _, sendResponse: (answer: Answer) => void) => {
     if (!isQuestion(message)) return
     const { repoRef, prId } = message
-    tokenFor(repoRef.orgUrl)
-      .then((token) => getPullRequest(repoRef, prId, token ?? undefined))
-      .then(
-        (pr) => sendResponse({ kind: 'pr', pr }),
-        (error: Error) => sendResponse(toAnswer(error)),
-      )
+    readPullRequest(repoRef, prId).then(
+      (pr) => sendResponse({ kind: 'pr', pr }),
+      (error: Error) => sendResponse(toAnswer(error)),
+    )
     // Keeps the channel open until the answer.
     return true
   })
