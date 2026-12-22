@@ -8,8 +8,16 @@ export type Group = 'open' | 'abandoned' | 'unknown' | 'loading' | 'merged'
 const GROUP_OF = { active: 'open', abandoned: 'abandoned', completed: 'merged' } as const
 
 export function groupOf(state: PrState): Group {
-  if (state.kind === 'known') return GROUP_OF[state.pr.status]
-  return state.kind === 'loading' ? 'loading' : 'unknown'
+  switch (state.kind) {
+    case 'known':
+      return GROUP_OF[state.pr.status]
+    case 'loading':
+      return 'loading'
+    case 'signed-out':
+    case 'token-rejected':
+    case 'failed':
+      return 'unknown'
+  }
 }
 
 const STATUS = { active: 'Active', abandoned: 'Abandoned', completed: 'Merged' }
@@ -21,6 +29,7 @@ function describe(state: PrState): string {
     case 'known':
       return [STATUS[state.pr.status], state.pr.repoRef.repo, state.pr.author.name].join(' · ')
     case 'signed-out':
+    case 'token-rejected':
       return 'Status unknown'
     case 'failed':
       return state.status === 403 || state.status === 404 ? 'Not found, or you have no access' : 'Could not be read'

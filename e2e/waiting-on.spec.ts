@@ -1,5 +1,5 @@
 import type { BrowserContext, Page } from '@playwright/test'
-import { expect, LIVE, mockJson, rawThread, signInAs, test } from './harness'
+import { expect, LIVE, mockJson, rawThread, savedTokens, signInAs, test } from './harness'
 
 const PR = `${LIVE.repo}/pullrequest/${LIVE.prId}`
 const AUTHOR = LIVE.authorId
@@ -28,6 +28,38 @@ async function signOutOfConsultations(context: BrowserContext): Promise<() => Pr
       url.startsWith('https://consultations.') ? Promise.resolve(Response.json({ message: 'TF400813' }, { status: 401 })) : scope.realFetch(url, init)
   })
   return () => worker.evaluate(() => void ((globalThis as any).fetch = (globalThis as any).realFetch))
+}
+
+interface WorkerCall {
+  url: string
+  authorization: string | undefined
+  credentials: string | undefined
+}
+
+/**
+ * Saves `token` for consultations, as the settings page does, and makes the organization answer only that token:
+ * the user's sign-in there has expired. Returns the calls that the service worker made to it.
+ */
+async function signInWithToken(context: BrowserContext, token: string, { accepted }: { accepted: boolean }) {
+  const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'))
+  await worker.evaluate(
+    ([token, accepted]) => {
+      const scope = globalThis as any
+      scope.calls = []
+      scope.realFetch ??= scope.fetch
+      scope.fetch = (url: string, init: { headers: Record<string, string>; credentials: string }) => {
+        if (!url.startsWith('https://consultations.')) return scope.realFetch(url, init)
+        const { authorization } = init.headers
+        scope.calls.push({ url, authorization, credentials: init.credentials })
+        return accepted && authorization === `Basic ${btoa(`:${token}`)}`
+          ? scope.realFetch(url)
+          : Promise.resolve(Response.json({ message: 'TF400813' }, { status: 401 }))
+      }
+    },
+    [token, accepted] as const,
+  )
+  await savedTokens(context, { org: 'consultations', token })
+  return () => worker.evaluate(() => (globalThis as any).calls as WorkerCall[])
 }
 
 const panel = (page: Page) => page.locator('.azx-waiting')
@@ -91,6 +123,7 @@ test('signed out of an organization, says so, and shows the status when the user
   const link = panel(page).getByRole('link', { name: 'Sign in to consultations' })
   await expect(link).toHaveAttribute('target', '_blank')
   await expect(link).toHaveAttribute('href', 'https://consultations.visualstudio.com/hue_out_there/_git/hue_out_there/pullrequest/38')
+  await expect(panel(page).getByRole('button', { name: 'Add a token for consultations' })).toBeVisible()
 
   await hide(page, 39).click()
   await expect(panel(page)).toContainText('Sign in to consultations to see 1 status')
@@ -172,4 +205,55 @@ test('keeps only the header and the fold when all are hidden, also on a complete
 
   await page.reload()
   await expect(panel(page)).toHaveText('Waiting on2 hidden')
+})
+
+test('reads another organization with its saved token when the sign-in there has expired', async ({ context, page }) => {
+  await serve(context, { description: `${OPEN} ${MERGED} ${ABANDONED}` })
+  const calls = await signInWithToken(context, 'read-only', { accepted: true })
+  await page.goto(PR)
+  await expect(summary(page)).toHaveText('1 open, 1 abandoned, 1 merged')
+  await expect(panel(page)).not.toContainText('Sign in')
+  const made = await calls()
+  expect(made.map(({ url }) => new URL(url).pathname)).toEqual(
+    expect.arrayContaining(['/hue_out_there/_apis/git/repositories/hue_out_there/pullRequests/38', '/hue_out_there/_apis/git/repositories/hue_out_there/pullRequests/39']),
+  )
+  for (const call of made) expect(call).toMatchObject({ authorization: `Basic ${btoa(':read-only')}`, credentials: 'omit' })
+})
+
+test('a token that stopped working does not hide what the sign-in can still read', async ({ context, page }) => {
+  await serve(context, { description: `${OPEN} ${MERGED}` })
+  await savedTokens(context, { org: 'consultations', token: 'expired' })
+  const worker = context.serviceWorkers()[0]!
+  await worker.evaluate(() => {
+    const scope = globalThis as any
+    const realFetch = scope.fetch
+    scope.fetch = (url: string, init: { headers: Record<string, string> }) =>
+      init.headers.authorization ? Promise.resolve(Response.json({ message: 'TF400813' }, { status: 401 })) : realFetch(url, init)
+  })
+  await page.goto(PR)
+  await expect(summary(page)).toHaveText('1 open, 1 merged')
+  await expect(panel(page)).not.toContainText('stopped working')
+})
+
+test('says when the saved token stopped working, and opens the settings on its form', async ({ context, page }) => {
+  await serve(context, { description: `${OPEN} ${MERGED}` })
+  await signInWithToken(context, 'expired', { accepted: false })
+  await page.goto(PR)
+  await expect(summary(page)).toHaveText('2 unknown')
+  await expect(rows(page)).toHaveText(['!38 hue_out_thereStatus unknown', '!39 hue_out_thereStatus unknown'])
+  await expect(panel(page)).toContainText('Your token for consultations stopped working. It expired or was revoked. Replace it to see 2 statuses')
+  await expect(panel(page)).not.toContainText('Sign in')
+
+  const opened = context.waitForEvent('page')
+  await panel(page).getByRole('button', { name: 'Replace token for consultations' }).click()
+  const settings = await opened
+  await expect(settings.getByLabel('Organization URL')).toHaveValue('https://consultations.visualstudio.com')
+  await expect(settings.getByLabel('Token', { exact: true })).toBeFocused()
+  await expect(settings.getByRole('link', { name: 'Create a token in consultations' })).toBeVisible()
+
+  await settings.getByLabel('Organization URL').fill('https://dev.azure.com/other')
+  const pages = context.pages().length
+  await panel(page).getByRole('button', { name: 'Replace token for consultations' }).click()
+  await expect(settings.getByLabel('Organization URL')).toHaveValue('https://consultations.visualstudio.com')
+  expect(context.pages()).toHaveLength(pages)
 })

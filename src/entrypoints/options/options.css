@@ -84,7 +84,7 @@ fieldset > .hint { margin-top: 4px; }
 .features { display: flex; flex-direction: column; gap: 12px; }
 .nested { margin-left: 24px; }
 
-input[type='text'], select, textarea {
+input[type='text'], input[type='password'], select, textarea {
   width: 100%;
   min-height: 32px;
   padding: 5px 8px;
@@ -104,6 +104,14 @@ code, .code { font-family: Menlo, Consolas, 'Courier New', monospace; font-size:
 article { display: flex; flex-direction: column; gap: 16px; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
 .prompt-header { display: grid; grid-template-columns: 1fr 200px auto; align-items: end; gap: 16px; }
 .variables { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
+
+a { color: var(--link); }
+.tokens { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.tokens li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.tokens .hint { display: block; }
+.token-form { display: flex; flex-direction: column; gap: 16px; }
+.token-form > .button { align-self: flex-start; }
+.status[data-kind='saved'] { color: var(--text); }
 
 button { color: inherit; font: inherit; cursor: pointer; }
 .button { min-height: 32px; padding: 5px 16px; border: 0; border-radius: 2px; background: var(--subtle); font-weight: 600; }

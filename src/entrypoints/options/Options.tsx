@@ -5,6 +5,7 @@ import { installedVersion, updatedByStore } from '@/app/updates'
 import { GITHUB_REPO } from '@/constants'
 import { STATUSES } from '@/domain/prStatus'
 import { Prompts } from './Prompts'
+import { Tokens } from './Tokens'
 import { UpdateBanner } from './UpdateBanner'
 import { useDraft, type SaveStatus } from './useDraft'
 
@@ -128,6 +129,8 @@ export function Options() {
       </Section>
 
       <Prompts prompts={settings.prompts} onChange={(prompts) => change({ prompts })} />
+
+      <Tokens />
     </main>
   )
 }

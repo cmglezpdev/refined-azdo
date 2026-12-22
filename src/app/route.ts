@@ -1,4 +1,5 @@
 import type { RepoRef } from '@/domain/model'
+import { parseOrg } from '@/azdo/org'
 
 export type PrTab = 'overview' | 'files' | 'updates' | 'commits' | 'conflicts'
 
@@ -14,10 +15,10 @@ const REPO_PATH = /^\/(?:(?<project>[^/]+)\/)?_git\/(?<repo>[^/]+)(?<rest>\/.*)?
 
 export function parseRoute(href: string): Route {
   const url = new URL(href)
-  const onDevAzure = url.hostname === 'dev.azure.com'
-  const org = onDevAzure ? url.pathname.split('/')[1] : ''
-  const orgUrl = onDevAzure ? `${url.origin}/${org}` : url.origin
-  const path = url.pathname.slice(onDevAzure ? org!.length + 1 : 0).replace(/^\/DefaultCollection(?=\/)/i, '')
+  const org = parseOrg(href)
+  if (!org) return { kind: 'other' }
+  const orgUrl = org.url
+  const path = url.pathname.slice(url.hostname === 'dev.azure.com' ? org.name.length + 1 : 0).replace(/^\/DefaultCollection(?=\/)/i, '')
   const match = REPO_PATH.exec(path)?.groups
   if (!match?.repo) return { kind: 'other' }
   const repo = decodeURIComponent(match.repo)
