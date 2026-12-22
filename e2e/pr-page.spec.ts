@@ -70,7 +70,7 @@ test('a summary that auto-close is about to close does not count as an open comm
 const POLICIES = /policy\/evaluations/
 const policy = (status: string, buildId: number, displayName: string) => ({
   status,
-  configuration: { isEnabled: true, type: { displayName: 'Build' }, settings: { displayName } },
+  configuration: { isEnabled: true, type: { id: '0609b952-1397-4640-95ec-e00a01b2c241', displayName: 'Build' }, settings: { displayName } },
   context: { buildId, buildDefinitionName: 'ci' },
 })
 
@@ -163,6 +163,17 @@ test('the prompt menu says why an entry has nothing to do', async ({ context, pa
   await expect(page.getByRole('menuitem', { name: 'Resolve the active comments' })).toContainText('No active comments')
   await expect(page.getByRole('menuitem', { name: 'Resolve the merge conflicts' })).toContainText('No conflicts')
   await expect(filterOf(page)).toHaveText(/^Show everything/)
+})
+
+test('anyone can copy a prompt to review the pull request', async ({ context, page }) => {
+  await signInAs(context, 'me', 'Me')
+  await page.goto(PR)
+  await page.getByRole('button', { name: 'Copy prompt' }).first().click()
+  const review = page.getByRole('menuitem', { name: 'Review this pull request' })
+  await expect(review).toHaveAttribute('aria-disabled', 'false')
+  await review.click()
+  await expect.poll(() => clipboard(page)).toContain(`Review pull request ${LIVE.prId}: `)
+  expect(await clipboard(page)).toContain(`${PR}\nBranch: workitem-5-create-beautiful-webpage into main\n\n1. Learn what was asked.`)
 })
 
 interface StackedPr {

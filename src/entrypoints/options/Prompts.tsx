@@ -7,6 +7,7 @@ const KINDS: Record<PromptKind, string> = {
   'all-comments': 'All active comments',
   conflicts: 'Merge conflicts',
   'one-comment': 'One comment',
+  review: 'Reviewing the pull request',
 }
 
 export function Prompts({ prompts, onChange }: { prompts: PromptPreset[]; onChange: (prompts: PromptPreset[]) => void }) {

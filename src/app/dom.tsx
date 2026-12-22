@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { ATTR } from '@/bridge/protocol'
 
 const listeners = new Set<() => void>()
 let scheduled = false
@@ -17,7 +18,7 @@ const OBSERVED: MutationObserverInit = {
   childList: true,
   subtree: true,
   attributes: true,
-  attributeFilter: ['href', 'aria-expanded', 'datetime', 'data-azx-path', 'data-azx-files', 'data-azx-commit', 'data-azx-thread', 'data-azx-resolved', 'data-azx-push'],
+  attributeFilter: ['href', 'aria-expanded', 'datetime', ATTR.path, ATTR.files, ATTR.commit, ATTR.originalPath, ATTR.originalCommit, ATTR.thread, ATTR.isResolved, ATTR.push],
 }
 
 const observer = new MutationObserver(() => {

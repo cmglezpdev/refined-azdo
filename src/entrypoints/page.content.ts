@@ -1,7 +1,8 @@
 import { startPageBridge } from '@/bridge/page'
+import { HOSTS } from '@/constants'
 
 export default defineContentScript({
-  matches: ['https://dev.azure.com/*', 'https://*.visualstudio.com/*'],
+  matches: HOSTS,
   world: 'MAIN',
   main: startPageBridge,
 })

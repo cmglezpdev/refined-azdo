@@ -12,6 +12,7 @@
   --link: light-dark(#005a9e, #4ba1ed);
   --warning: light-dark(#8a4600, #f0a860);
   --error: light-dark(#a80000, #f1707b);
+  --shadow: rgba(0, 0, 0, 0.16);
 
   /* The toast reads the Azure DevOps theme variables. */
   --callout-background-color: var(--card);
@@ -42,6 +43,8 @@ header {
   background: var(--page);
 }
 
+.title { display: flex; align-items: baseline; gap: 8px; }
+
 h1, h2, p, fieldset { margin: 0; }
 h1 { font-size: 21px; line-height: 28px; font-weight: 600; }
 h2 { font-size: 17px; line-height: 24px; font-weight: 600; }
@@ -54,10 +57,14 @@ section {
   padding: 24px;
   border-radius: 4px;
   background: var(--card);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+  box-shadow: 0 1px 3px var(--shadow);
 }
 section > .field-header + .hint { margin-top: -20px; }
 section > .button { align-self: flex-start; }
+
+.update { gap: 12px; border-left: 4px solid var(--accent); }
+.update code { white-space: nowrap; }
+.update-reload { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 4px; }
 
 .hint { color: var(--muted); font-size: 12px; line-height: 16px; }
 .warning { color: var(--warning); font-size: 12px; line-height: 16px; }

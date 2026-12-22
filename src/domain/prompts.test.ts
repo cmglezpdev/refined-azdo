@@ -93,8 +93,8 @@ test('describes each failed build, and says so when it left no message', () => {
 })
 
 test('fills a template with the pull request and leaves unknown names alone', () => {
-  const pr = { title: 'Add x', sourceRef: 'refs/heads/feature/x', targetRef: 'refs/heads/main' } as PullRequest
-  expect(fillTemplate('{{title}} {{prUrl}} {{sourceBranch}} {{targetBranch}} {{nope}}', pullRequestValues(pr, 'https://pr'))).toBe(
-    'Add x https://pr feature/x main {{nope}}',
+  const pr = { id: 42, title: 'Add x', sourceRef: 'refs/heads/feature/x', targetRef: 'refs/heads/main' } as PullRequest
+  expect(fillTemplate('{{prId}} {{title}} {{prUrl}} {{sourceBranch}} {{targetBranch}} {{nope}}', pullRequestValues(pr, 'https://pr'))).toBe(
+    '42 Add x https://pr feature/x main {{nope}}',
   )
 })

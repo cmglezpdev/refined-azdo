@@ -1,3 +1,5 @@
+import { DAY } from '@/constants'
+
 /** Days since the last update: more than the first number, at most the second. */
 export const UPDATED_RANGES = {
   'last-day': { label: 'Last 24 hours', days: [-Infinity, 1] },
@@ -32,11 +34,9 @@ export interface PrFacts {
 export const isSet = (filter: PrFilter) =>
   filter.tags.length > 0 || filter.conflicts !== null || filter.openComments !== null || filter.updated !== null
 
-const DAY_MS = 24 * 60 * 60 * 1000
-
 function isWithin(range: UpdatedRange, date: string, now: number): boolean {
   const [over, upTo] = UPDATED_RANGES[range].days
-  const days = (now - Date.parse(date)) / DAY_MS
+  const days = (now - Date.parse(date)) / DAY
   return days > over && days <= upTo
 }
 
@@ -55,19 +55,23 @@ function evaluate(filter: PrFilter, facts: PrFacts, now: number): boolean | unde
 /** An unknown fact passes, so a slow or failed call never hides a PR. */
 export const matches = (filter: PrFilter, facts: PrFacts, now: number) => evaluate(filter, facts, now) !== false
 
-export interface SectionView {
+/** A tab inside a section of the list. `holds` is undefined while the facts that it needs are unknown. */
+export interface Tab<T> {
   id: string
   label: string
-  filter: PrFilter
+  /** Says on hover which PRs the tab holds. */
+  hint?: string
+  holds: (facts: T) => boolean | undefined
 }
 
 /** The tabs of the user's own section. */
-const SECTION_VIEWS: readonly SectionView[] = [
-  { id: 'all', label: 'All', filter: NO_FILTER },
-  { id: 'open-comments', label: 'Open comments', filter: { ...NO_FILTER, openComments: true } },
-  { id: 'conflicts', label: 'Conflicts', filter: { ...NO_FILTER, conflicts: true } },
-]
+export const ownTabs = (now: number): Tab<PrFacts>[] =>
+  [
+    { id: 'all', label: 'All', filter: NO_FILTER },
+    { id: 'open-comments', label: 'Open comments', filter: { ...NO_FILTER, openComments: true } },
+    { id: 'conflicts', label: 'Conflicts', filter: { ...NO_FILTER, conflicts: true } },
+  ].map(({ filter, ...tab }) => ({ ...tab, holds: (facts: PrFacts) => evaluate(filter, facts, now) }))
 
-/** The views that have PRs, and how many. Counts only what is known, so a count never drops as facts arrive. */
-export const countViews = (prs: PrFacts[], now: number) =>
-  SECTION_VIEWS.map((view) => ({ ...view, count: prs.filter((facts) => evaluate(view.filter, facts, now)).length })).filter(({ count }) => count > 0)
+/** The tabs that have PRs, and how many. Counts only what is known, so a count never drops as facts arrive. */
+export const countTabs = <T>(tabs: readonly Tab<T>[], prs: T[]) =>
+  tabs.map((tab) => ({ ...tab, count: prs.filter((facts) => tab.holds(facts) === true).length })).filter(({ count }) => count > 0)

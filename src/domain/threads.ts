@@ -1,3 +1,4 @@
+import { FINDING, REVIEW_SUMMARY } from './bots'
 import type { Person, Thread } from './model'
 
 export const isOpen = (thread: Thread) => thread.status === 'active' || thread.status === 'pending'
@@ -32,9 +33,6 @@ export const isBot = (person: Person, bots: string[]) =>
 
 const authorKind = (person: Person, meId: string | null, bots: string[]): AuthorKind =>
   person.id === meId ? 'me' : isBot(person, bots) ? 'bot' : 'person'
-
-const REVIEW_SUMMARY = /\bhas reviewed your changes\b|^\W*(pr|pull request) summary\b|CURSOR_SUMMARY/im
-const FINDING = /\b(low|medium|high|critical) severity\b/i
 
 /** A bot's "I reviewed this" or summary comment, never a finding: it has no file, no severity and no human reply. */
 export const isReviewBotSummary = (thread: Thread, bots: string[]) =>

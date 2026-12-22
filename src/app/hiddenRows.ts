@@ -1,5 +1,4 @@
-/** Hides a row of a native list. React owns the row, so features only set this attribute, and CSS does the rest. */
-export const HIDDEN = 'data-azx-hidden'
+import { MARK } from '@/constants'
 
 const STEP = { ArrowDown: 'nextElementSibling', ArrowUp: 'previousElementSibling' } as const
 
@@ -14,10 +13,10 @@ export function skipHiddenRows(list: string): () => void {
     // With the focus on the list itself, the arrow down goes to its first row.
     const fromList = target.matches(list) && event.key === 'ArrowDown' ? target.querySelector(rows) : null
     let next = row ? row[direction] : fromList
-    if (!next?.hasAttribute(HIDDEN)) return
+    if (!next?.hasAttribute(MARK.hidden)) return
     event.preventDefault()
     event.stopPropagation()
-    while (next?.hasAttribute(HIDDEN)) next = next[direction]
+    while (next?.hasAttribute(MARK.hidden)) next = next[direction]
     if (next?.matches(rows)) (next as HTMLElement).focus()
   }
   document.addEventListener('keydown', onKeyDown, true)

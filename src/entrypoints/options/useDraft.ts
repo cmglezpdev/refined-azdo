@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { saveSettings, useSettings, type Settings } from '@/app/settings'
+import { saveSettings, type Settings } from '@/app/settings'
+import { useSettings } from '@/app/useSettings'
 
 /** chrome.storage.sync allows 120 writes a minute. */
 const SAVE_DELAY = 600

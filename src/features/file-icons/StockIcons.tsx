@@ -1,27 +1,26 @@
 import { useEffect } from 'react'
 import { onDomChange } from '@/app/dom'
 import { ATTR, DIFF_CARD, FILE_ROW } from '@/bridge/protocol'
+import { MARK } from '@/constants'
 import { fileIcon } from '@/domain/fileIcon'
-import { ICON, iconImages } from './FileIcon'
+import { iconImages } from './FileIcon'
 import './file-icons.css'
 
 const STOCK_ICON = `:is(${FILE_ROW}) .icon-margin.fabric-icon, ${DIFF_CARD} .repos-change-summary-file-icon`
-/** On the document: whether its background is light or dark, because some icons only show on one of them. */
-const BACKGROUND = 'data-azx-background'
 
 /** React owns the icon nodes of Azure DevOps, so this only sets attributes and styles. */
 export function StockIcons() {
   useEffect(() => {
     const apply = () => {
       const background = pageBackground()
-      if (document.documentElement.getAttribute(BACKGROUND) !== background) document.documentElement.setAttribute(BACKGROUND, background)
+      if (document.documentElement.getAttribute(MARK.background) !== background) document.documentElement.setAttribute(MARK.background, background)
       for (const icon of document.querySelectorAll<HTMLElement>(STOCK_ICON)) setIcon(icon, iconFor(icon))
     }
     apply()
     const stop = onDomChange(apply)
     return () => {
       stop()
-      document.documentElement.removeAttribute(BACKGROUND)
+      document.documentElement.removeAttribute(MARK.background)
       for (const icon of document.querySelectorAll<HTMLElement>(STOCK_ICON)) setIcon(icon, null)
     }
   }, [])
@@ -37,12 +36,12 @@ function iconFor(icon: Element): string | null {
 }
 
 function setIcon(element: HTMLElement, icon: string | null) {
-  if (element.getAttribute(ICON) === icon) return
+  if (element.getAttribute(MARK.icon) === icon) return
   if (icon === null) {
-    element.removeAttribute(ICON)
+    element.removeAttribute(MARK.icon)
     for (const property of Object.keys(iconImages(''))) element.style.removeProperty(property)
   } else {
-    element.setAttribute(ICON, icon)
+    element.setAttribute(MARK.icon, icon)
     for (const [property, value] of Object.entries(iconImages(icon))) element.style.setProperty(property, value)
   }
 }

@@ -1,6 +1,6 @@
 import type { BrowserContext, Page } from '@playwright/test'
 import { ATTR, CODE_EDITOR, DIFF_CARD, FILE_VIEW, TREE_ROW } from '../src/bridge/protocol'
-import { expect, LIVE, mockJson, mockMergedPr, test, useDarkTheme } from './harness'
+import { expect, LIVE, mockJson, mockMergedPr, saveSettings, test, useDarkTheme } from './harness'
 
 /** Completed. 38 changed files in nested folders, in a repository of 49 files. */
 const NESTED = 'https://dev.azure.com/consultations/hue_out_there/_git/hue_out_there/pullrequest/29'
@@ -371,4 +371,24 @@ test('the tree controls come back after leaving the page and going back', async 
   await expect(page.locator('.repos-compare-toolbar')).toHaveCount(0)
   await page.goBack()
   await expect(toolbarButton(page, 'Repository')).toBeVisible()
+})
+
+test('a new file shows its name in blue, without the + tag', async ({ context, page }) => {
+  await page.goto(FILES)
+  const name = (path: string) => treeRow(page, path).locator('.bolt-tree-cell .text-ellipsis').first()
+  const plus = treeRow(page, '/index.html').locator('.bolt-pill')
+  const blue = await page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement('span'))
+    probe.style.color = 'var(--communication-foreground)'
+    const color = getComputedStyle(probe).color
+    probe.remove()
+    return color
+  })
+  await expect(name('/index.html')).toHaveCSS('color', blue)
+  await expect(plus).toBeHidden()
+  await expect(name('/README.md')).not.toHaveCSS('color', blue)
+
+  await saveSettings(context, { colorNewFiles: false })
+  await expect(plus).toBeVisible()
+  await expect(name('/index.html')).not.toHaveCSS('color', blue)
 })

@@ -12,8 +12,9 @@ import { WaitingOn } from '@/features/waiting-on/WaitingOn'
 import { WorkItemTimes } from '@/features/work-items/WorkItemTimes'
 import { FoldedFeed } from '@/features/folded-feed/FoldedFeed'
 import { parseRoute, repoUrl, type Route } from './route'
-import { useSettings, type Settings } from './settings'
+import type { Settings } from './settings'
 import { ToastProvider } from './toast'
+import { useSettings } from './useSettings'
 
 export type PrRoute = Extract<Route, { kind: 'pr' }>
 
@@ -55,7 +56,7 @@ function Features({ route, settings }: { route: Route; settings: Settings }) {
             <PrList repoRef={route.repoRef} settings={settings} />
           </Contained>
           {/* Filters draw every row, and these tabs go back years. */}
-          {(settings.prFilters || settings.sectionTabs) && route.tab !== 'completed' && route.tab !== 'abandoned' && (
+          {(settings.prFilters || settings.sectionTabs || settings.reviewTabs) && route.tab !== 'completed' && route.tab !== 'abandoned' && (
             <Contained key={`filters-${repoUrl(route.repoRef)}`}>
               <PrFilters repoRef={route.repoRef} settings={settings} />
             </Contained>

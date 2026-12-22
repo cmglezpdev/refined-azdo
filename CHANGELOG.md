@@ -1,5 +1,41 @@
 # Changelog
 
+## [0.3.1](https://github.com/cmglezpdev/refined-azdo/compare/v0.3.0...v0.3.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **updates:** a copy from the Chrome Web Store leaves its updates to the store ([#21](https://github.com/cmglezpdev/refined-azdo/issues/21)) ([dd7cac8](https://github.com/cmglezpdev/refined-azdo/commit/dd7cac84cdf0b7c9b1cacfc228b9ff673a0ab7e2))
+
+## [0.3.0](https://github.com/cmglezpdev/refined-azdo/compare/v0.2.0...v0.3.0) (2026-12-17)
+
+
+### Features
+
+* **pr-list:** the status card lists the required reviewers who still have to approve ([#18](https://github.com/cmglezpdev/refined-azdo/issues/18)) ([4fc9c54](https://github.com/cmglezpdev/refined-azdo/commit/4fc9c545978d18cbf5fdf2ba5c73a49ae4798b55))
+
+
+### Bug Fixes
+
+* **pr-list:** the status says when a pull request is a draft or has merge conflicts ([#20](https://github.com/cmglezpdev/refined-azdo/issues/20)) ([b69088b](https://github.com/cmglezpdev/refined-azdo/commit/b69088b864b37349cfb56fdfdaf9678ded5610ea))
+
+## [0.2.0](https://github.com/cmglezpdev/refined-azdo/compare/v0.1.0...v0.2.0) (2026-12-17)
+
+
+### Features
+
+* **pr-files:** new files show their name in blue, in place of the + tag ([#15](https://github.com/cmglezpdev/refined-azdo/issues/15)) ([4d31097](https://github.com/cmglezpdev/refined-azdo/commit/4d3109740b3b1f19f01c3cdaf549ce00fa7d6c4c))
+* **pr-list:** an icon before each pull request's title says what it waits on ([#17](https://github.com/cmglezpdev/refined-azdo/issues/17)) ([e9441be](https://github.com/cmglezpdev/refined-azdo/commit/e9441beefb7e0b95bcc1d2421784a05418620886))
+* **pr-page:** merge order says which pull requests to merge first, and the change-target button goes away ([#11](https://github.com/cmglezpdev/refined-azdo/issues/11)) ([c37b2e1](https://github.com/cmglezpdev/refined-azdo/commit/c37b2e1e2f191ad566128850e427d9340d066197))
+* **prompts:** copy a prompt to review the pull request ([#14](https://github.com/cmglezpdev/refined-azdo/issues/14)) ([0a63d5e](https://github.com/cmglezpdev/refined-azdo/commit/0a63d5ec0746f6224063c21fb8735a327ae5bf2c))
+* **updates:** the icon shows when a new version is out ([#16](https://github.com/cmglezpdev/refined-azdo/issues/16)) ([0c51893](https://github.com/cmglezpdev/refined-azdo/commit/0c518936376ce815a93e44fd7f5fc5e87cee3e90))
+* **work-items:** show the time spent and the estimate on linked work items ([#8](https://github.com/cmglezpdev/refined-azdo/issues/8)) ([0dfb660](https://github.com/cmglezpdev/refined-azdo/commit/0dfb66059ef071da6477ca0cc9f3a8e4509a96a0))
+
+
+### Bug Fixes
+
+* **blame:** load the open file's history early, and put the note after the line ([#12](https://github.com/cmglezpdev/refined-azdo/issues/12)) ([9db9264](https://github.com/cmglezpdev/refined-azdo/commit/9db9264e418387f37f9e228b184a2419ec240dd6))
+
 ## 0.1.0 (2026-12-14)
 
 

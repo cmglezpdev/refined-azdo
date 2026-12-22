@@ -34,6 +34,10 @@
   color: var(--communication-foreground);
 }
 
+/* New files: the name in blue says what the + tag said, and gives its room back to the name. */
+[data-azx-color-new-files] .repos-changes-explorer-tree tr[data-azx-added] .bolt-tree-cell .text-ellipsis { color: var(--communication-foreground); }
+[data-azx-color-new-files] .repos-changes-explorer-tree tr[data-azx-added] .bolt-tree-cell .text-ellipsis + .bolt-pill { display: none; }
+
 /* Our panes cover the native ones. Hidden, not removed, so they come back as they were. */
 .azx-repo-pane, .azx-file-viewer {
   position: absolute;

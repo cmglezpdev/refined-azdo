@@ -78,7 +78,8 @@ function numberedLines(editor: Element) {
 export interface LineBox {
   top: number
   height: number
-  text: DOMRect
+  /** Where the code ends on screen, before the room kept for the note. */
+  end: number
 }
 
 /** Where a line is now. 'offscreen' when Monaco has not drawn it, null when the editor has no such line. */
@@ -95,8 +96,12 @@ export function boxOf(editor: HTMLElement, { side, line }: LineRef): LineBox | '
   return element ? toBox(element, 0) : 'offscreen'
 }
 
-const toBox = (element: HTMLElement, parentTop: number): LineBox => ({
-  top: parentTop + element.offsetTop,
-  height: element.offsetHeight,
-  text: (element.firstElementChild ?? element).getBoundingClientRect(),
-})
+function toBox(element: HTMLElement, parentTop: number): LineBox {
+  const code = element.firstElementChild ?? element
+  const room = code.querySelector('.azx-line-end')
+  return {
+    top: parentTop + element.offsetTop,
+    height: element.offsetHeight,
+    end: room ? room.getBoundingClientRect().left : code.getBoundingClientRect().right,
+  }
+}

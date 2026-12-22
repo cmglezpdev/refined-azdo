@@ -1,11 +1,13 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { onDomChange } from '@/app/dom'
-import { HIDDEN, skipHiddenRows } from '@/app/hiddenRows'
+import { skipHiddenRows } from '@/app/hiddenRows'
 import { PR_LIST, send } from '@/bridge/protocol'
+import { MARK } from '@/constants'
 import { rowPrId } from '@/features/pr-list/row'
 
 const ROW = `${PR_LIST} [role=row]`
 const SECTION = '.repos-pr-section-card'
+const NATIVE_TABS = '.repos-pr-section-tabs'
 /** Only Mine names its sections. Their last row is a link to more PRs, so drawing every row loads nothing. */
 const MINE_LIST = `${SECTION}:has(.repos-pr-section-header-title) ${PR_LIST}`
 const ACTIVE_LIST = `${SECTION}:not(:has(.repos-pr-section-header-title)) ${PR_LIST}`
@@ -35,7 +37,7 @@ const readSections = (): Section[] =>
     })
     return {
       title: section.querySelector('.repos-pr-section-header-title'),
-      hasNativeTabs: section.querySelector('.repos-pr-section-tabs') !== null,
+      hasNativeTabs: section.querySelector(NATIVE_TABS) !== null,
       hasMore: rows.length < elements.length,
       rows,
     }
@@ -94,15 +96,35 @@ function useDrawnRows(selector: string, enabled: boolean) {
   }, [selector, enabled])
 }
 
+/** "Assigned to me" shows the PRs of one vote at a time. This shows them all, so that we can sort them into our own tabs. */
+export function useEveryVote(enabled: boolean) {
+  useEffect(() => {
+    if (!enabled) return
+    const sent = new Set<Element>()
+    const apply = () => {
+      for (const section of document.querySelectorAll(`${SECTION}:has(${NATIVE_TABS})`)) {
+        sent.add(section)
+        send(section, 'azx:show-every-vote', null)
+      }
+    }
+    apply()
+    const stop = onDomChange(apply)
+    return () => {
+      stop()
+      for (const section of sent) send(section, 'azx:show-vote-tab', null)
+    }
+  }, [enabled])
+}
+
 export function useHiddenRows(sections: Section[], isHidden: (row: Row) => boolean) {
   useLayoutEffect(() => {
-    for (const { rows } of sections) for (const row of rows) row.element.toggleAttribute(HIDDEN, isHidden(row))
+    for (const { rows } of sections) for (const row of rows) row.element.toggleAttribute(MARK.hidden, isHidden(row))
   })
   useEffect(() => {
     const stopSkipping = skipHiddenRows(PR_LIST)
     return () => {
       stopSkipping()
-      document.querySelectorAll(`${ROW}[${HIDDEN}]`).forEach((row) => row.removeAttribute(HIDDEN))
+      document.querySelectorAll(`${ROW}[${MARK.hidden}]`).forEach((row) => row.removeAttribute(MARK.hidden))
     }
   }, [])
 }

@@ -11,6 +11,8 @@ export const ATTR = {
   isSubmodule: 'data-azx-submodule',
   /** On a tree row that shows a comment. Its path is the file above it. */
   isComment: 'data-azx-comment',
+  /** On a row of a file tree: the change adds the file. */
+  isAdded: 'data-azx-added',
   /** On the changed-files tree: a JSON list of the files in it, with those it has not drawn yet. */
   files: 'data-azx-files',
   /**
@@ -72,10 +74,22 @@ export interface Requests {
    * request when the last one was under 5 seconds ago, and never asks again.
    */
   'azx:load-more-rows': null
+  /**
+   * Sent to a section of the PR list that Azure DevOps splits into tabs by the user's vote. Shows the PRs of
+   * every tab in one list. Send it again when the page changes, because a reload puts the tab's PRs back.
+   */
+  'azx:show-every-vote': null
+  /** Sent to such a section. Shows only the PRs of its selected tab again. */
+  'azx:show-vote-tab': null
   /** Sent to an empty element. Shows a read-only editor in it, or replaces the one it has. */
   'azx:show-file': { path: string; text: string }
   /** Sent to an element that shows a file. Frees the editor. */
   'azx:close-file': null
+  /**
+   * Sent to a code editor or file view. Widens the end of one line by `width` pixels, so the editor scrolls far
+   * enough to show what we draw there. Null gives the room back.
+   */
+  'azx:reserve-line-end': { side: 'left' | 'right'; line: number; width: number } | null
 }
 
 export const send = <K extends keyof Requests>(target: Element, type: K, detail: Requests[K]) =>

@@ -1,6 +1,5 @@
-const MINUTE = 60_000
-const HOUR = 60 * MINUTE
-const DAY = 24 * HOUR
+import { DAY, HOUR, MINUTE } from '@/constants'
+
 const YEAR = 365 * DAY
 
 const UNITS = [

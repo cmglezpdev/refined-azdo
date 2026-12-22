@@ -1,5 +1,5 @@
 import { browser } from 'wxt/browser'
-import { parseOrg } from '@/domain/org'
+import { parseOrg } from './org'
 
 /**
  * A personal access token that reads one organization when the sign-in there has expired. Only the service

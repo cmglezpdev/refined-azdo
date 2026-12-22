@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useToast } from '@/app/toast'
 import { getMe, TokenRejected } from '@/azdo/client'
 import { loadTokens, onTokensChanged, orgUrlInHash, removeToken, saveToken, type OrgToken } from '@/azdo/tokens'
-import { parseOrg } from '@/domain/org'
+import { parseOrg } from '@/azdo/org'
 
 type Check = { kind: 'idle' } | { kind: 'checking' } | { kind: 'saved'; account: string } | { kind: 'failed'; message: string }
 

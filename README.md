@@ -16,7 +16,9 @@ Every feature is on at first. You can turn each one off in the [settings](#setti
 | **Comment preview** | Hover the count to read the open comments, grouped by author. Each one shows its file, line and age, and links to its thread. |
 | **Filters** | Four more fields in the filter bar of **Mine** and **Active**: tags, open comments from other people, conflicts and last update. On **Active** a filter looks at every open pull request, not only the first page. It stays on when you open a pull request and come back. |
 | **Tabs for your own pull requests** | On **Mine**, your section gets tabs for the ones with open comments from other people and the ones with conflicts, with their counts. |
+| **Assigned to me by open comments** | On **Mine**, **Waiting for author** in **Assigned to me** keeps only the pull requests where you voted Waiting for author and a comment is still open. When the author resolves every comment, the pull request moves to **Active**. Your vote stays as it is. Hover a tab to read what it holds. |
 | **Stacked pull requests** | `after !123` means the pull request builds on !123. Hover it to see how many commits the branch is behind. |
+| **Status** | An icon before the title shows what the pull request waits on: a work item, an approval, open comments, or its build. Its shape says which step, and its color how it stands. Hover it to read the status, every step in order, and the steps of a running build. In the settings, turn off each status you do not want to see. |
 
 ### Pull request page
 
@@ -50,9 +52,18 @@ Every feature is on at first. You can turn each one off in the [settings](#setti
 | --- | --- |
 | **Material icons** | Files and folders show their [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme) icon, the same ones as in Material Icons for GitHub. They are in **Repos > Files** and in the changed files of pull requests, commits and branch comparisons. |
 
+### Extension
+
+| Feature | Description |
+| --- | --- |
+| **New versions** | When a new release is out, the extension's icon shows **NEW**. Click it, and the settings page says what changed and how to update. |
+| **Orange icon** | The copy from GitHub has an orange icon, so you can tell it apart from the copy from the Chrome Web Store when both are installed. You can turn it off in the settings. |
+
 ## Install
 
-The extension is not in the Chrome Web Store. Each release has a zip with the built extension, so you do not need Node.js or a copy of this repository. To change the code, see [Contributing](#contributing).
+Install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/jibefoecmllkdbgnmodladeepcpbjbfd), and the browser updates it for you. Each new version reaches the store after Google reviews it.
+
+To get each release as soon as it is out, install the copy from GitHub with the steps below. Each release has a zip with the built extension, so you do not need Node.js or a copy of this repository. The settings page says which copy you have. To change the code, see [Contributing](#contributing).
 
 ### 1. Download the extension
 
@@ -82,8 +93,10 @@ Keep the folder. The browser loads the extension from there every time it starts
 
 ### Update
 
+The browser does not update an extension that you added this way. Instead, the extension's icon shows **NEW** when a new release is out, and its settings page shows the version you have.
+
 1. Run the same command again. If you downloaded the zip by hand, replace the contents of the folder with the contents of the new zip.
-2. Click the reload arrow on the extension's card, then reload the Azure DevOps tab.
+2. Click **Reload the extension** on the settings page, or the reload arrow on the extension's card. Then reload the Azure DevOps tab.
 
 Use the same folder each time, because the browser gives an unpacked extension its ID from the folder's path. In another folder the extension gets a new ID and starts with empty settings.
 
@@ -99,7 +112,9 @@ Use the same folder each time, because the browser gives an unpacked extension i
 
 ## Privacy
 
-The extension talks only to Azure DevOps, with the session of your browser. It has no server and no tracking. Your settings are in the browser's own sync storage.
+The extension talks to Azure DevOps, with the session of your browser. It has no server and no tracking. Your settings are in the browser's own sync storage.
+
+Every few hours it also asks GitHub for the latest release of this repository. That call has no sign-in and sends nothing from Azure DevOps. To stop it, turn off **New versions** in the settings.
 
 The **Waiting on** section writes nothing to the pull request. What you hide there is saved in this browser only. When a linked pull request is in another organization, the extension reads it from there, with your sign-in to that organization.
 
@@ -135,7 +150,7 @@ While you work, use `pnpm dev` instead. It starts a browser with the extension a
 | `pnpm e2e` | Builds the extension and runs the browser tests. |
 | `pnpm zip` | Builds the same zip as a release, in `.output`. |
 
-See [AGENTS.md](AGENTS.md) for the layout and the rules of the code.
+`pnpm typecheck` and `pnpm test` also check the rules of the code: `src/domain/tsconfig.json` keeps the domain pure, and `src/conventions.test.ts` checks the rest.
 
 ### Open a pull request
 

@@ -1,5 +1,5 @@
 import type { RepoRef } from '@/domain/model'
-import { parseOrg } from '@/domain/org'
+import { parseOrg } from '@/azdo/org'
 
 export type PrTab = 'overview' | 'files' | 'updates' | 'commits' | 'conflicts'
 

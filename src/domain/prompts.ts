@@ -1,7 +1,8 @@
+import { FIX_LABEL, REVIEWED_BY } from './bots'
 import { branchName, type Conflict, type PullRequest, type Thread } from './model'
 import { isOpen, isReviewBotSummary } from './threads'
 
-export type PromptKind = 'failing-build' | 'all-comments' | 'conflicts' | 'one-comment'
+export type PromptKind = 'failing-build' | 'all-comments' | 'conflicts' | 'review' | 'one-comment'
 
 /** `template` holds `{{name}}` placeholders. `PROMPT_VARIABLES` lists the ones each kind can use. */
 export interface PromptPreset {
@@ -12,10 +13,11 @@ export interface PromptPreset {
 }
 
 export const PROMPT_VARIABLES: Record<PromptKind, string[]> = {
-  'failing-build': ['prUrl', 'title', 'sourceBranch', 'targetBranch', 'failures'],
-  'all-comments': ['prUrl', 'title', 'sourceBranch', 'targetBranch', 'comments'],
-  conflicts: ['prUrl', 'title', 'sourceBranch', 'targetBranch', 'conflicts'],
-  'one-comment': ['prUrl', 'title', 'sourceBranch', 'targetBranch', 'comment'],
+  'failing-build': ['prId', 'prUrl', 'title', 'sourceBranch', 'targetBranch', 'failures'],
+  'all-comments': ['prId', 'prUrl', 'title', 'sourceBranch', 'targetBranch', 'comments'],
+  conflicts: ['prId', 'prUrl', 'title', 'sourceBranch', 'targetBranch', 'conflicts'],
+  review: ['prId', 'prUrl', 'title', 'sourceBranch', 'targetBranch'],
+  'one-comment': ['prId', 'prUrl', 'title', 'sourceBranch', 'targetBranch', 'comment'],
 }
 
 export const DEFAULT_PROMPTS: PromptPreset[] = [
@@ -65,6 +67,38 @@ Conflicts:
 Merge the latest {{targetBranch}} into {{sourceBranch}}. For each file, read the commits of both branches that touched it, so you know what each side wanted. Write a result that keeps the intent of both. Do not just pick one side. Leave no conflict markers. Then run the build and the tests and show that they pass. Finish with one line per file: what each side wanted, and how you kept it.`,
   },
   {
+    id: 'review-pr',
+    label: 'Review this pull request',
+    kind: 'review',
+    template: `Review pull request {{prId}}: {{title}}
+{{prUrl}}
+Branch: {{sourceBranch}} into {{targetBranch}}
+
+1. Learn what was asked. Before you read any code, read in Azure DevOps:
+- The user story linked to the pull request, with its acceptance criteria.
+- The tasks linked to it.
+- The description the author wrote.
+- Every comment thread, open and resolved. Note which ones the code does not answer.
+
+2. Read the diff of {{sourceBranch}} against {{targetBranch}}, and the code around it that you need to understand it. Check that it does what the user story and the tasks ask, and that it works.
+
+3. Report the problems. Each one needs proof: the input or steps that make it fail, or the acceptance criterion it misses.
+
+Group the problems by severity, most severe first:
+- Critical: misses what the user story asks, loses or corrupts data, or opens a security hole.
+- Bug: wrong behavior in a case that can happen.
+- Minor: a real problem with a small effect.
+
+Write each one as:
+**file:line** What is wrong, in one line.
+Why: the proof.
+Fix: how to fix it.
+
+If you suspect a problem but cannot prove it, for example because you cannot run the code, do not drop it. List it under "Possible problems" in the same form, with what makes you suspect it in Why, and what would confirm it.
+
+Then list the comments the code does not answer yet. End with one line: does the pull request do what the user story asks? If you found no problems, say so. Do not invent any.`,
+  },
+  {
     id: 'resolve-comment',
     label: 'Resolve this comment',
     kind: 'one-comment',
@@ -84,6 +118,7 @@ export const fillTemplate = (template: string, values: Record<string, string>) =
   template.replace(/\{\{(\w+)\}\}/g, (placeholder, name: string) => values[name] ?? placeholder)
 
 export const pullRequestValues = (pr: PullRequest, prUrl: string) => ({
+  prId: String(pr.id),
   prUrl,
   title: pr.title,
   sourceBranch: branchName(pr.sourceRef),
@@ -96,13 +131,11 @@ export const threadsToResolve = (threads: Thread[], meId: string | null, bots: s
 
 const CODE = '```[\\s\\S]*?```|`[^`\\n]+`'
 const HTML_COMMENT = '<!--[\\s\\S]*?-->'
-const FIX_LABEL = '(?:fix|open|view) (?:(?:it|this|all) )?(?:in|with) (?:cursor|web|claude|codex|copilot)[^\\]<]*'
 const FIX_LINK = [
   `\\[!\\[${FIX_LABEL}\\]\\([^)]*\\)\\]\\([^)]*\\)`,
   `\\[\\W*${FIX_LABEL}\\]\\([^)]*\\)`,
   `<a\\b[^>]*>(?:(?!</a>)[\\s\\S])*?${FIX_LABEL}(?:(?!</a>)[\\s\\S])*</a>`,
 ].join('|')
-const REVIEWED_BY = '^(?:<\\w+>)*[^\\w\\n]*Reviewed by [^\\n]*\\b(?:bugbot|bot|copilot|claude|codex)\\b[^\\n]*$'
 const NOISE = new RegExp(`(${CODE})|${HTML_COMMENT}|${FIX_LINK}|${REVIEWED_BY}`, 'gim')
 const EMPTY_LINE = new RegExp(`(${CODE})|^(?:\\s|&nbsp;|[·・•|]|</?(?:p|sup|sub|div)>)+$`, 'gm')
 

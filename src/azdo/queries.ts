@@ -1,18 +1,19 @@
 import { keepPreviousData, QueryClient, useInfiniteQuery, useQueries, useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef } from 'react'
+import { SECOND } from '@/constants'
 import { joinHistory, traceLines, type Origin } from '@/domain/blame'
 import type { Commit, PullRequest, RepoRef, Thread } from '@/domain/model'
-import { parseOrg } from '@/domain/org'
+import { parseOrg } from './org'
 import { classifyFiles, type FileOwner } from '@/domain/ownership'
+import { awaitsBuild, isFinished, requiredCounts, withRequiredReviewers, type Check, type Run } from '@/domain/prStatus'
 import { buildStack, type Dependency, type PrCommits, type Stack } from '@/domain/stack'
 import * as azdo from './client'
 import { cachedPrCommits } from './commitCache'
-import { firstStep, readStep, type FileVersion } from './history'
+import { firstStep, readStep, type FileVersion, type HistoryPage, type HistoryStep } from './history'
 import { getPullRequestFromOtherOrg } from './otherOrg'
 
 export type { FileVersion }
 
-const SECOND = 1000
 const FOREVER = { staleTime: Infinity, gcTime: 10 * 60 * SECOND }
 
 export const queryClient = new QueryClient({
@@ -114,11 +115,26 @@ const prCommitsQuery = (pr: PullRequest) => ({
 export const usePrCommits = (pr: PullRequest) =>
   useQuery({ ...prCommitsQuery(pr), enabled: Boolean(pr.sourceCommit && pr.targetCommit) }).data
 
+const checksQuery = (pr: PullRequest) => ({ queryKey: ['checks', pr.repoRef, pr.id, pr.sourceCommit], queryFn: () => azdo.getChecks(pr) })
+
 /** The required checks of each PR. Undefined for one that is loading or could not be read. */
 export const useRequiredChecks = (prs: PullRequest[]) =>
+  useQueries({ queries: prs.map((pr) => ({ ...checksQuery(pr), select: (checks: Check[]) => requiredCounts(withRequiredReviewers(pr, checks)) })) }).map((result) => result.data)
+
+/** The policies of a PR. Read again while a build runs, because nobody reloads a list to see it finish. */
+export const useChecks = (pr: PullRequest) =>
+  useQuery({ ...checksQuery(pr), refetchInterval: ({ state }) => (state.data?.some(awaitsBuild) ? 30 * SECOND : false) })
+
+/** The stages of these builds, by build id, without the ones that are loading or failed. */
+export const useRuns = (repoRef: RepoRef, buildIds: number[]): ReadonlyMap<number, Run> =>
   useQueries({
-    queries: prs.map((pr) => ({ queryKey: ['required-checks', pr.repoRef, pr.id, pr.sourceCommit], queryFn: () => azdo.getRequiredChecks(pr) })),
-  }).map((result) => result.data)
+    queries: buildIds.map((buildId) => ({
+      queryKey: ['run', repoRef, buildId],
+      queryFn: () => azdo.getRun(repoRef, buildId),
+      refetchInterval: ({ state }: { state: { data?: Run } }) => (state.data && isFinished(state.data) ? false : 15 * SECOND),
+    })),
+    combine: (results) => new Map(results.flatMap(({ data }, index) => (data ? [[buildIds[index]!, data] as const] : []))),
+  })
 
 export interface RepoStack {
   stack: Stack
@@ -232,25 +248,33 @@ export interface FileBlame {
   retry: () => void
 }
 
+const blameQuery = (pr: PullRequest, { path, commit }: FileVersion) => ({
+  queryKey: ['blame', pr.repoId, commit, path],
+  queryFn: ({ pageParam: step }: { pageParam: HistoryStep }) => readStep(pr, step),
+  initialPageParam: firstStep({ path, commit }),
+  getNextPageParam: (last: HistoryPage) => last.next,
+  ...FOREVER,
+})
+
+/** Reads the newest part of each file's history, so a click on a line that changed lately shows its note at once. */
+export function usePrefetchBlame(pr: PullRequest | undefined, versions: FileVersion[]) {
+  useEffect(() => {
+    if (pr) for (const version of versions) void queryClient.prefetchInfiniteQuery(blameQuery(pr, version))
+  }, [pr, versions])
+}
+
 /**
  * Who wrote the first `lineCount` lines of a file version. Reads its history in batches, newest first, and
  * stops when `isEnough` says the lines that matter are known.
  */
 export function useBlame(
   pr: PullRequest,
-  { path, commit }: FileVersion,
+  version: FileVersion,
   lineCount: number,
   isEnough: (origins: Origin[]) => boolean,
   enabled = true,
 ): FileBlame {
-  const { data, error, hasNextPage, isFetching, fetchNextPage, refetch, isFetchNextPageError } = useInfiniteQuery({
-    queryKey: ['blame', pr.repoId, commit, path],
-    queryFn: ({ pageParam: step }) => readStep(pr, step),
-    initialPageParam: firstStep({ path, commit }),
-    getNextPageParam: (last) => last.next,
-    enabled,
-    ...FOREVER,
-  })
+  const { data, error, hasNextPage, isFetching, fetchNextPage, refetch, isFetchNextPageError } = useInfiniteQuery({ ...blameQuery(pr, version), enabled })
   const pages = data?.pages
   const origins = useMemo(() => {
     const revisions = joinHistory(pages ?? [])

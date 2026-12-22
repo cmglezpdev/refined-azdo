@@ -1,4 +1,5 @@
 import { browser } from 'wxt/browser'
+import { DAY } from '@/constants'
 import type { PullRequest } from '@/domain/model'
 import type { PrCommits } from '@/domain/stack'
 
@@ -7,7 +8,7 @@ import type { PrCommits } from '@/domain/stack'
  * changes, so it is kept for the next page load: one entry per PR, replaced when either end moves.
  */
 const PREFIX = 'pr-commits:'
-const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000
+const MAX_AGE_MS = 30 * DAY
 
 interface Entry {
   source: string

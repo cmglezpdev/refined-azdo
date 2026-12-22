@@ -1,6 +1,7 @@
 import type { BrowserContext, Page } from '@playwright/test'
 import { FEATURE_GROUPS } from '../src/app/features'
 import { DEFAULT_PROMPTS } from '../src/domain/prompts'
+import { STATUSES } from '../src/domain/prStatus'
 import { expect, test } from './harness'
 
 async function openSettings(context: BrowserContext, page: Page) {
@@ -40,14 +41,14 @@ test('every setting shows its default, and a change is still there after a reloa
 test('every feature has a switch that is on, and one turned off is still off after a reload', async ({ context, page }) => {
   await openSettings(context, page)
   const labels = FEATURE_GROUPS.flatMap(({ features }) => features.map(({ label }) => label))
-  await expect(page.getByRole('checkbox')).toHaveCount(labels.length)
+  await expect(page.getByRole('checkbox')).toHaveCount(labels.length + STATUSES.length)
   for (const label of labels) await expect(feature(page, label)).toBeChecked()
 
   await feature(page, 'Merge order').uncheck()
   await saved(page)
   await page.reload()
   await expect(feature(page, 'Merge order')).not.toBeChecked()
-  await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(labels.length - 1)
+  await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(labels.length + STATUSES.length - 1)
 })
 
 test('a setting that needs a feature shows only while that feature is on', async ({ context, page }) => {
@@ -62,6 +63,15 @@ test('a setting that needs a feature shows only while that feature is on', async
   await expect(page.getByLabel('Test files')).toHaveCount(0)
   await feature(page, 'Hide tests').check()
   await expect(page.getByLabel('Test files')).toHaveValue(/\*\*\/\*\.test\.\*/)
+
+  const statuses = page.getByRole('group', { name: 'Statuses to show' })
+  await expect(statuses.getByRole('checkbox', { checked: true })).toHaveCount(STATUSES.length)
+  await statuses.getByRole('checkbox', { name: 'Build expired' }).uncheck()
+  await saved(page)
+  await page.reload()
+  await expect(statuses.getByRole('checkbox', { name: 'Build expired' })).not.toBeChecked()
+  await feature(page, 'Status').uncheck()
+  await expect(statuses).toHaveCount(0)
 })
 
 test('prompts can be added, filled with values, removed and reset', async ({ context, page }) => {
@@ -74,6 +84,7 @@ test('prompts can be added, filled with values, removed and reset', async ({ con
   await prompt(page, 'New prompt').getByRole('textbox', { name: 'Name' }).fill('Explain')
   const added = prompt(page, 'Explain')
   await expect(added.getByRole('group', { name: 'Insert a value' }).getByRole('button')).toHaveText([
+    'prId',
     'prUrl',
     'title',
     'sourceBranch',

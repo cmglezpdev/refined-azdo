@@ -31,12 +31,27 @@ jobs:
       # rerun, or when the run of a later merge created this commit's release. The tag is right in
       # both cases. It does not exist before the first release, and that is not an error.
       - name: Attach the zip to this commit's release
+        id: attach
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="v$(jq -r .version package.json)"
           if [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$tag" --jq .sha)" = "$GITHUB_SHA" ]; then
             gh release upload "$tag" .output/*.zip --clobber
+            echo "released=true" >> "$GITHUB_OUTPUT"
           else
             echo "$tag is not a release of this commit, so there is no zip to attach."
           fi
+      # The store only takes a new version through its API, so the first one was uploaded by hand.
+      # A newer release replaces a version that still waits for review. Rerunning after a successful
+      # submit fails here, because the store already has this version.
+      - name: Submit the zip to the Chrome Web Store
+        if: steps.attach.outputs.released == 'true' && vars.CHROME_EXTENSION_ID != ''
+        env:
+          CHROME_API_VERSION: v2
+          CHROME_EXTENSION_ID: ${{ vars.CHROME_EXTENSION_ID }}
+          CHROME_PUBLISHER_ID: ${{ vars.CHROME_PUBLISHER_ID }}
+          CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL: ${{ vars.CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL }}
+          CHROME_SERVICE_ACCOUNT_PRIVATE_KEY: ${{ secrets.CHROME_SERVICE_ACCOUNT_PRIVATE_KEY }}
+          CHROME_CANCEL_PENDING: 'true'
+        run: pnpm wxt submit --chrome-zip .output/*-chrome.zip

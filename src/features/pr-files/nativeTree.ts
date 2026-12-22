@@ -1,11 +1,9 @@
 import { useEffect, useMemo } from 'react'
 import { onDomChange, useDomValue } from '@/app/dom'
-import { HIDDEN, skipHiddenRows } from '@/app/hiddenRows'
+import { skipHiddenRows } from '@/app/hiddenRows'
 import { ATTR, DIFF_CARD, send, TREE, TREE_ROW } from '@/bridge/protocol'
+import { MARK } from '@/constants'
 import { foldersAbove } from '@/domain/fileTree'
-
-const TAG = 'data-azx-tag'
-const TAG_KIND = 'data-azx-tag-kind'
 
 export interface FileTag {
   text: string
@@ -42,12 +40,12 @@ export function useTreeRules(files: string[], { isHidden, tagOf }: TreeRules) {
         const path = row.getAttribute(ATTR.path)
         if (path === null) continue
         const isFolder = row.getAttribute(ATTR.isFolder) === 'true'
-        row.toggleAttribute(HIDDEN, isFolder ? hidesSome && !visibleFolders.has(path) : isHidden(path))
+        row.toggleAttribute(MARK.hidden, isFolder ? hidesSome && !visibleFolders.has(path) : isHidden(path))
         setTag(row, isFolder || row.getAttribute(ATTR.isComment) === 'true' ? null : tagOf(path))
       }
       for (const card of document.querySelectorAll(DIFF_CARD)) {
         const path = card.getAttribute(ATTR.path)
-        card.toggleAttribute(HIDDEN, path !== null && isHidden(path))
+        card.toggleAttribute(MARK.hidden, path !== null && isHidden(path))
       }
     }
     apply()
@@ -56,7 +54,7 @@ export function useTreeRules(files: string[], { isHidden, tagOf }: TreeRules) {
     return () => {
       stop()
       stopSkipping()
-      document.querySelectorAll(`[${HIDDEN}]`).forEach((element) => element.removeAttribute(HIDDEN))
+      document.querySelectorAll(`[${MARK.hidden}]`).forEach((element) => element.removeAttribute(MARK.hidden))
       document.querySelectorAll(TREE_ROW).forEach((row) => setTag(row, null))
     }
   }, [files, isHidden, tagOf])
@@ -65,13 +63,13 @@ export function useTreeRules(files: string[], { isHidden, tagOf }: TreeRules) {
 /** CSS draws the tag from these attributes, right after the file name. */
 function setTag(row: Element, tag: FileTag | null) {
   const label = row.querySelector('.bolt-tree-cell .text-ellipsis')?.parentElement
-  if (!label || (label.getAttribute(TAG) === (tag?.text ?? null) && label.getAttribute(TAG_KIND) === (tag?.kind ?? null))) return
+  if (!label || (label.getAttribute(MARK.tag) === (tag?.text ?? null) && label.getAttribute(MARK.tagKind) === (tag?.kind ?? null))) return
   if (tag) {
-    label.setAttribute(TAG, tag.text)
-    label.setAttribute(TAG_KIND, tag.kind)
+    label.setAttribute(MARK.tag, tag.text)
+    label.setAttribute(MARK.tagKind, tag.kind)
   } else {
-    label.removeAttribute(TAG)
-    label.removeAttribute(TAG_KIND)
+    label.removeAttribute(MARK.tag)
+    label.removeAttribute(MARK.tagKind)
   }
 }
 

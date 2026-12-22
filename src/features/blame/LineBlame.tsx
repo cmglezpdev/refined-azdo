@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useBlame, useOwnership, usePrCommits, useStack } from '@/azdo/queries'
 import { Slot } from '@/app/dom'
 import { prUrl, repoUrl } from '@/app/route'
+import { send } from '@/bridge/protocol'
 import type { Commit, PullRequest } from '@/domain/model'
 import { isOld, relativeAge } from './age'
 import { boxOf, isSameVersion, versionOn, type LineRef } from './lines'
@@ -66,13 +67,14 @@ function AtLine({ line, children }: { line: LineRef; children: ReactNode }) {
 
 const GAP_PX = 24
 const SCROLLBAR_PX = 14
-/** With less of the width than this left after the code, the note goes over the end of the visible line instead. */
-const MIN_ROOM = 0.5
-const PINNED_WIDTH = 0.75
 
-/** Keeps its child at the end of a line while Monaco scrolls, resizes and redraws. */
+/**
+ * Keeps its child after the end of a line while Monaco scrolls, resizes and redraws. The line keeps room for it,
+ * so a scroll to the right always reaches it.
+ */
 function AtMonacoLine({ line, editor, children }: { line: LineRef; editor: HTMLElement; children: ReactNode }) {
   const ref = useRef<HTMLSpanElement>(null)
+  const [room, setRoom] = useState(0)
   const content = editor.querySelector('.lines-content')
   useLayoutEffect(() => {
     const note = ref.current
@@ -83,17 +85,13 @@ function AtMonacoLine({ line, editor, children }: { line: LineRef; editor: HTMLE
       const box = boxOf(editor, line)
       note.hidden = box === null
       if (box === null || box === 'offscreen') return
-      const origin = content.getBoundingClientRect().left
-      const view = viewport.getBoundingClientRect()
-      const end = view.right - SCROLLBAR_PX
-      const room = end - box.text.right - GAP_PX
       note.style.top = `${box.top}px`
       note.style.height = note.style.lineHeight = `${box.height}px`
-      note.style.maxWidth = ''
-      const pinned = note.offsetWidth > room && room < view.width * MIN_ROOM
-      note.style.maxWidth = `${pinned ? view.width * PINNED_WIDTH : Math.min(room, view.width)}px`
-      note.style.left = `${pinned ? end - origin - note.offsetWidth : box.text.right - origin + GAP_PX}px`
-      note.classList.toggle('azx-blame-pinned', pinned)
+      // A note wider than the editor could never be seen whole, and Monaco scrolls a few columns past the widest line. The card shows the rest.
+      note.style.maxWidth = `${viewport.clientWidth - 3 * GAP_PX - SCROLLBAR_PX}px`
+      note.style.left = `${box.end - content.getBoundingClientRect().left + GAP_PX}px`
+      // As wide as the widest note, because Monaco measures the line once and misses a note that grows later.
+      setRoom(viewport.clientWidth - 2 * GAP_PX)
     }
     place()
     const moves = new MutationObserver(place)
@@ -101,11 +99,20 @@ function AtMonacoLine({ line, editor, children }: { line: LineRef; editor: HTMLE
     moves.observe(numbers, { attributeFilter: ['style'], childList: true, subtree: true })
     const resizes = new ResizeObserver(place)
     resizes.observe(viewport)
+    // The browser scrolls this box to show a focused note past its edge. Monaco does not know, so the code would slide under the line numbers.
+    const unscroll = () => viewport.scrollLeft && (viewport.scrollLeft = 0)
+    viewport.addEventListener('scroll', unscroll)
     return () => {
       moves.disconnect()
       resizes.disconnect()
+      viewport.removeEventListener('scroll', unscroll)
     }
   })
+  useEffect(() => {
+    if (room <= 0) return
+    send(line.container, 'azx:reserve-line-end', { side: line.side, line: line.line, width: room })
+    return () => void send(line.container, 'azx:reserve-line-end', null)
+  }, [line, room])
   if (!content) return null
   return (
     <Slot anchor={content} place="append">

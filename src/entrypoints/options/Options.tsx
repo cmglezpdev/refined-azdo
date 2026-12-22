@@ -1,8 +1,12 @@
 import { Fragment, useId, useState, type ReactNode } from 'react'
 import { FEATURE_GROUPS } from '@/app/features'
 import { DEFAULT_SETTINGS, type Settings } from '@/app/settings'
+import { installedVersion, updatedByStore } from '@/app/updates'
+import { GITHUB_REPO } from '@/constants'
+import { STATUSES } from '@/domain/prStatus'
 import { Prompts } from './Prompts'
 import { Tokens } from './Tokens'
+import { UpdateBanner } from './UpdateBanner'
 import { useDraft, type SaveStatus } from './useDraft'
 
 const AUTO_CLOSE: { value: Settings['autoCloseBotSummaries']; label: string; hint: string }[] = [
@@ -11,17 +15,35 @@ const AUTO_CLOSE: { value: Settings['autoCloseBotSummaries']; label: string; hin
   { value: 'off', label: 'Off', hint: 'Bot comments stay open.' },
 ]
 
+const FROM_STORE = updatedByStore()
+const GROUPS = FROM_STORE
+  ? FEATURE_GROUPS.map((group) => ({ ...group, features: group.features.filter(({ githubOnly }) => !githubOnly) })).filter(({ features }) => features.length)
+  : FEATURE_GROUPS
+const SOURCE = FROM_STORE
+  ? { name: 'the Chrome Web Store', url: 'https://chromewebstore.google.com/detail/jibefoecmllkdbgnmodladeepcpbjbfd' }
+  : { name: 'GitHub', url: `https://github.com/${GITHUB_REPO}/releases` }
+
 export function Options() {
   const { settings, status, change } = useDraft()
   if (!settings) return null
   return (
     <main>
       <header>
-        <h1>Refined AzDO</h1>
+        <div className="title">
+          <h1>Refined AzDO</h1>
+          <span className="hint">
+            Version {installedVersion()} from{' '}
+            <a className="link" href={SOURCE.url} target="_blank" rel="noreferrer">
+              {SOURCE.name}
+            </a>
+          </span>
+        </div>
         <Status status={status} />
       </header>
 
-      {FEATURE_GROUPS.map(({ title, features }) => (
+      <UpdateBanner enabled={settings.updateCheck} />
+
+      {GROUPS.map(({ title, features }) => (
         <Section key={title} title={title}>
           <div className="features">
             {features
@@ -35,6 +57,28 @@ export function Options() {
                       <span className="hint">{hint}</span>
                     </span>
                   </label>
+                  {key === 'prStatus' && settings.prStatus && (
+                    <fieldset className="nested">
+                      <legend>Statuses to show</legend>
+                      <p className="hint">A row whose status is off shows no icon.</p>
+                      {STATUSES.map((status) => (
+                        <label key={status.key} className="choice">
+                          <input
+                            type="checkbox"
+                            checked={!settings.hiddenStatuses.includes(status.key)}
+                            onChange={(event) =>
+                              change({
+                                hiddenStatuses: event.target.checked
+                                  ? settings.hiddenStatuses.filter((key) => key !== status.key)
+                                  : [...settings.hiddenStatuses, status.key],
+                              })
+                            }
+                          />
+                          <span>{status.label}</span>
+                        </label>
+                      ))}
+                    </fieldset>
+                  )}
                   {key === 'hideTestsButton' && settings.hideTestsButton && (
                     <div className="nested">
                       <ListField

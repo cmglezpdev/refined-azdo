@@ -4,6 +4,7 @@ import { Slot, useAnchors } from '@/app/dom'
 import { prUrl } from '@/app/route'
 import { saveSettings, type Settings } from '@/app/settings'
 import { useDiff, useOwnership, usePullRequest, useRepoFiles, type Ownership } from '@/azdo/queries'
+import { MARK } from '@/constants'
 import { matchesAny } from '@/domain/globs'
 import { FileViewer } from './FileViewer'
 import { openDiff, useNativeFiles, useNativePick, useTreeRules, type FileTag } from './nativeTree'
@@ -16,7 +17,7 @@ const readMode = (): TreeMode => (sessionStorage.getItem(MODE_KEY) === 'reposito
 
 export function PrFiles({ route, settings }: { route: PrRoute; settings: Settings }) {
   const { repoRef, prId, filePath } = route
-  const { repositoryTree, hideTestsButton, otherPrChanges, onlyMyChangesButton, materialIcons } = settings
+  const { repositoryTree, hideTestsButton, otherPrChanges, onlyMyChangesButton, materialIcons, colorNewFiles } = settings
   // With its button off, nothing on the page could bring the hidden files back.
   const hideTests = hideTestsButton && settings.hideTests
   const hideOtherPrFiles = onlyMyChangesButton && settings.hideOtherPrFiles
@@ -45,6 +46,12 @@ export function PrFiles({ route, settings }: { route: PrRoute; settings: Setting
   )
   const tagOf = useCallback((path: string) => (otherPrChanges ? fileTag(ownership, path) : null), [otherPrChanges, ownership])
   useTreeRules(nativeFiles, { isHidden, tagOf })
+
+  useEffect(() => {
+    if (!colorNewFiles) return
+    document.documentElement.setAttribute(MARK.colorNewFiles, '')
+    return () => document.documentElement.removeAttribute(MARK.colorNewFiles)
+  }, [colorNewFiles])
 
   const closeViewer = useCallback(() => setOpened(null), [])
   useEffect(closeViewer, [filePath, closeViewer])

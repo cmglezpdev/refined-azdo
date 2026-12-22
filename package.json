@@ -1,7 +1,7 @@
 {
   "name": "azdo-browser-extension",
   "description": "Improves the Azure DevOps pull request experience",
-  "version": "0.1.0",
+  "version": "0.3.1",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -9,9 +9,10 @@
     "dev": "wxt",
     "build": "wxt build",
     "zip": "wxt zip",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p src/domain",
     "test": "vitest run",
     "e2e": "wxt build && playwright test",
+    "store-images": "wxt build && node store/capture.ts",
     "postinstall": "wxt prepare"
   },
   "dependencies": {

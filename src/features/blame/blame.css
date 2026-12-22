@@ -19,14 +19,12 @@
 button.azx-blame-note { cursor: pointer; }
 button.azx-blame-note:hover, button.azx-blame-note:focus-visible { color: var(--text-primary-color, CanvasText); }
 
-.azx-blame-pinned .azx-blame-note { padding: 0 6px; border-radius: 2px; background: var(--background-color, Canvas); }
+/* The room that the page script keeps at the end of the line with a note. */
+.azx-line-end { display: inline-block; width: var(--azx-line-end, 0); }
 
-/* Sticks to the visible end of a long line. Its own height must not make the row taller. */
-.azx-blame-row { container-type: scroll-state; position: sticky; right: 8px; display: inline-flex; height: 1em; margin-left: 24px; vertical-align: top; line-height: 14px; }
+/* After the end of the line, never over the code. Its own height must not make the row taller. */
+.azx-blame-row { display: inline-flex; height: 1em; margin-left: 24px; vertical-align: top; line-height: 14px; }
 .azx-blame-row .azx-blame-note { height: 14px; }
-@container scroll-state(stuck: right) {
-  .azx-blame-note { padding: 0 6px; border-radius: 2px; background: var(--background-color, Canvas); }
-}
 
 /* Mixed with the text color, so it stays calm on light themes and readable on dark ones. */
 .azx-blame-old { color: color-mix(in srgb, var(--status-warning-text, #b85e06) 65%, var(--text-primary-color, CanvasText)); }
@@ -53,5 +51,8 @@ button.azx-blame-note:hover, button.azx-blame-note:focus-visible { color: var(--
   font-size: 14px;
 }
 
-/* Monaco sets the box, between the line numbers and the code. The plus or minus sign is in its middle. */
-.azx-other-pr-line { box-shadow: inset -3px 0 0 #8764b8; }
+/*
+ * Monaco sets the box, between the line numbers and the code. The plus or minus sign is in its middle.
+ * Purple reads on both themes, and no Azure DevOps variable names it.
+ */
+.azx-other-pr-line { --azx-other-pr: #8764b8; box-shadow: inset -3px 0 0 var(--azx-other-pr); }

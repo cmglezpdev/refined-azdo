@@ -1,5 +1,5 @@
 import { fibers } from './fibers'
-import { closeFile, showFile } from './fileView'
+import { closeFile, editorShownIn, showFile } from './fileView'
 import { ATTR, CODE_EDITOR, DELETED_BLOCK, DIFF_CARD, FEED_ROW, FILE_ROW, TREE, type Push, type Requests } from './protocol'
 
 /* Runs in the page's world. Keep it small: everything that can live in the content script should. */
@@ -9,7 +9,11 @@ interface FileRow {
   isFolder?: boolean
   isSubmodule?: boolean
   thread?: unknown
+  /** Flags of Azure DevOps' VersionControlChangeType. */
+  changeType?: number
 }
+
+const ADD = 1
 
 /** A tree has it as `data`, a table as `item`. The next element out holds all the rows, so what is above it is not about this one. */
 function findFileRow(row: Element): FileRow | null {
@@ -28,6 +32,7 @@ function describeFileRow(row: Element) {
   setAttribute(row, ATTR.isFolder, file ? String(Boolean(file.isFolder)) : undefined)
   setAttribute(row, ATTR.isSubmodule, file?.isSubmodule ? 'true' : undefined)
   setAttribute(row, ATTR.isComment, file ? String(Boolean(file.thread)) : undefined)
+  setAttribute(row, ATTR.isAdded, file && !file.thread && (file.changeType ?? 0) & ADD ? 'true' : undefined)
 }
 
 interface Changes {
@@ -73,9 +78,38 @@ function loadMoreRows(list: HTMLElement) {
   }
 }
 
+interface VoteSection {
+  query: { groupByVote?: boolean }
+  allPullRequests: { id: number }[]
+  /** An observable array of the PRs that the list shows. */
+  pullRequests: { value: { id: number }[] }
+  tabInfo: { selectedTabId: { value: string }; setSelectedTab(id: string): void }
+}
+
+function findVoteSection(card: Element): VoteSection | undefined {
+  for (const { memoizedProps } of fibers(card)) {
+    const section = memoizedProps?.section as Partial<VoteSection> | undefined
+    if (section?.query) return section.query.groupByVote ? (section as VoteSection) : undefined
+  }
+}
+
+/** Only when the list differs, because each change draws the list again. */
+function showEveryVote(card: HTMLElement) {
+  const section = findVoteSection(card)
+  if (!section) return
+  const [all, shown] = [section.allPullRequests, section.pullRequests.value]
+  if (all.length !== shown.length || all.some((pr, index) => pr.id !== shown[index]!.id)) section.pullRequests.value = all
+}
+
+function showVoteTab(card: HTMLElement) {
+  const tabs = findVoteSection(card)?.tabInfo
+  tabs?.setSelectedTab(tabs.selectedTabId.value)
+}
+
 interface Model {
   getLineCount(): number
   getLineContent(line: number): string
+  getLineMaxColumn(line: number): number
 }
 
 interface CodeEditor {
@@ -258,13 +292,38 @@ function markLines(target: HTMLElement, { className, lines }: Requests['azx:mark
   marks.set(editor, editor.deltaDecorations(marks.get(editor) ?? [], decorations))
 }
 
+const reserved = new WeakMap<HTMLElement, { editor: CodeEditor; ids: string[] }>()
+
+function editorOn(target: HTMLElement, side: 'left' | 'right'): CodeEditor | undefined {
+  const found = findEditor(target)
+  if (!found) return editorShownIn(target) as CodeEditor | undefined
+  return side === 'left' ? found.diff?.getOriginalEditor() : found.right
+}
+
+/** An empty decoration at the end of the line, as wide as the CSS variable says. Monaco counts it in the line's width. */
+function reserveLineEnd(target: HTMLElement, request: Requests['azx:reserve-line-end']) {
+  const old = reserved.get(target)
+  old?.editor.deltaDecorations(old.ids, [])
+  reserved.delete(target)
+  const editor = request && editorOn(target, request.side)
+  const model = editor?.getModel()
+  if (!request || !editor || !model) return
+  target.style.setProperty('--azx-line-end', `${request.width}px`)
+  const end = model.getLineMaxColumn(request.line)
+  const range = { startLineNumber: request.line, startColumn: end, endLineNumber: request.line, endColumn: end }
+  reserved.set(target, { editor, ids: editor.deltaDecorations([], [{ range, options: { afterContentClassName: 'azx-line-end' } }]) })
+}
+
 export function startPageBridge() {
   on('azx:mark-lines', markLines)
   on('azx:draw-all-rows', drawAllRows)
   on('azx:draw-rows-in-view', drawRowsInView)
   on('azx:load-more-rows', loadMoreRows)
+  on('azx:show-every-vote', showEveryVote)
+  on('azx:show-vote-tab', showVoteTab)
   on('azx:show-file', showFile)
   on('azx:close-file', closeFile)
+  on('azx:reserve-line-end', reserveLineEnd)
   let scheduled = false
   new MutationObserver(() => {
     if (scheduled) return

@@ -1,8 +1,7 @@
 import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
 import { defineConfig } from 'wxt'
-
-export const HOSTS = ['https://dev.azure.com/*', 'https://*.visualstudio.com/*']
+import { HOSTS } from './src/constants'
 
 const require = createRequire(import.meta.url)
 const ICON_THEME = require.resolve('material-icon-theme/dist/material-icons.json')
@@ -20,7 +19,7 @@ export default defineConfig({
   manifest: {
     name: 'Refined AzDO',
     description: 'A faster pull request workflow for Azure DevOps.',
-    permissions: ['storage'],
+    permissions: ['storage', 'alarms'],
     host_permissions: HOSTS,
     icons: { 16: 'icon-16.png', 48: 'icon-48.png', 128: 'icon-128.png' },
     action: { default_title: 'Refined AzDO settings' },

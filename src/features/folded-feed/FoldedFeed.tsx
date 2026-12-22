@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 import type { PrRoute } from '@/app/App'
 import { Slot } from '@/app/dom'
-import { HIDDEN } from '@/app/hiddenRows'
 import type { Settings } from '@/app/settings'
 import { useThreads } from '@/azdo/queries'
 import { FEED_ROW, type Push } from '@/bridge/protocol'
+import { MARK } from '@/constants'
 import { excerpt } from '@/domain/excerpt'
 import type { Thread } from '@/domain/model'
 import { resolvedRuns } from '@/domain/resolvedRuns'
@@ -71,10 +71,10 @@ export function FoldedFeed({ route, settings }: { route: PrRoute; settings: Sett
   })
 
   useLayoutEffect(() => {
-    for (const { element } of feed) element.toggleAttribute(HIDDEN, hidden.has(element))
+    for (const { element } of feed) element.toggleAttribute(MARK.hidden, hidden.has(element))
   })
   useScrollToThread(isSuccess ? threadId : null, feed)
-  useEffect(() => () => document.querySelectorAll(`${FEED_ROW}[${HIDDEN}]`).forEach((row) => row.removeAttribute(HIDDEN)), [])
+  useEffect(() => () => document.querySelectorAll(`${FEED_ROW}[${MARK.hidden}]`).forEach((row) => row.removeAttribute(MARK.hidden)), [])
 
   const names = authorNames(threads)
   return [

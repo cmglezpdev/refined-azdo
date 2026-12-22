@@ -27,6 +27,9 @@ const pageMonaco = () => {
 }
 
 const shown = new WeakMap<HTMLElement, () => void>()
+const editors = new WeakMap<HTMLElement, Editor>()
+
+export const editorShownIn = (target: HTMLElement): unknown => editors.get(target)
 let views = 0
 
 export function showFile(target: HTMLElement, { path, text }: Requests['azx:show-file']) {
@@ -52,6 +55,7 @@ function showEditor(monaco: Monaco, target: HTMLElement, path: string, text: str
     lineNumbersMinChars: 4,
     renderValidationDecorations: 'off',
   })
+  editors.set(target, editor)
   const followTheme = () => matchPageTheme(monaco, editor)
   followTheme()
   const themes = new MutationObserver(followTheme)
@@ -59,6 +63,7 @@ function showEditor(monaco: Monaco, target: HTMLElement, path: string, text: str
   const size = new ResizeObserver(() => editor.layout())
   size.observe(target)
   return () => {
+    editors.delete(target)
     themes.disconnect()
     size.disconnect()
     editor.dispose()

@@ -1,9 +1,10 @@
 import { createRoot } from 'react-dom/client'
 import { App } from '@/app/App'
 import '@/app/styles.css'
+import { HOSTS } from '@/constants'
 
 export default defineContentScript({
-  matches: ['https://dev.azure.com/*', 'https://*.visualstudio.com/*'],
+  matches: HOSTS,
   main(ctx) {
     const container = document.createElement('div')
     container.className = 'azx azx-root'

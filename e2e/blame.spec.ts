@@ -11,6 +11,11 @@ const THIS_PR_NOTE = /^This PR\s*copilot, \d+ years? ago · docs: enhance README
 const MAIN_NOTE = /^System Administrator, \d+ years? ago · Added README\.md$/
 
 const note = (page: Page) => page.locator('.azx-blame-note')
+const lineOf = (editor: Locator, line: number) => editor.locator('.lines-content > .view-lines > .view-line').nth(line - 1)
+
+/** Where the code of a drawn line ends, without the room it keeps for the note. */
+const codeEnd = (line: Locator) =>
+  line.evaluate((element) => Math.max(...[...element.querySelectorAll('span > span:not(.azx-line-end)')].map((token) => token.getBoundingClientRect().right)))
 const stripes = (page: Page) => page.locator('.azx-other-pr-line')
 const side = (page: Page, name: 'original' | 'modified') => page.locator(`.editor.${name}`)
 
@@ -33,9 +38,9 @@ test('a click on a line shows who last changed it, on both sides and inline', as
   await clickLine(right, 1)
   await expect(note(page)).toHaveText(/Loading blame…|This PR/, { timeout: 100 })
   await expect(note(page)).toHaveText(THIS_PR_NOTE)
-  const code = (await right.locator('.lines-content > .view-lines > .view-line > span').first().boundingBox())!
+  const code = (await lineOf(right, 1).boundingBox())!
   const shown = (await note(page).boundingBox())!
-  expect(shown.x).toBeGreaterThanOrEqual(code.x + code.width)
+  expect(shown.x).toBeGreaterThanOrEqual(await codeEnd(lineOf(right, 1)))
   expect(Math.abs(shown.y - code.y)).toBeLessThan(4)
 
   await note(page).hover()
@@ -80,6 +85,35 @@ test('a click on a line shows who last changed it, on both sides and inline', as
   await expect(stripes(page)).toHaveCount(0)
 })
 
+test('reads the history of the file on screen before any click', async ({ page }) => {
+  const annotated = page.waitForResponse((response) => /annotate-git-diffs/.test(response.request().postData() ?? '') && response.request().postData()!.includes(`GC${HEAD}`))
+  await openFile(page, '/README.md')
+  await annotated
+  await clickLine(side(page, 'modified'), 1)
+  await expect(note(page)).toHaveText(/copilot, \d+ years? ago · docs: enhance README/, { timeout: 500 })
+  await expect(note(page)).toHaveText(THIS_PR_NOTE)
+})
+
+test('puts the note after the end of a long line, where a scroll to the right reaches it', async ({ page }) => {
+  await openFile(page, '/README.md')
+  const right = side(page, 'modified')
+  // The longest line of the file, far wider than the editor.
+  await clickLine(right, 7)
+  await expect(note(page)).toHaveText(/ ago · /)
+  expect((await note(page).boundingBox())!.x).toBeGreaterThanOrEqual(await codeEnd(lineOf(right, 7)))
+
+  const view = right.locator('.editor-scrollable')
+  const box = (await view.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(async () => {
+    // Monaco scrolls one step per wheel event, as a trackpad sends many.
+    for (let step = 0; step < 20; step++) await page.mouse.wheel(500, 0)
+    const shown = (await note(page).boundingBox())!
+    expect(shown.x).toBeGreaterThanOrEqual(box.x)
+    expect(shown.x + shown.width).toBeLessThanOrEqual(box.x + box.width)
+  }).toPass()
+})
+
 test('follows a file that the PR moved and edited, on both sides', async ({ page }) => {
   // Completed. It moves /app.js to /src/app.js and changes three lines in it.
   await page.goto('https://dev.azure.com/consultations/hue_out_there/_git/hue_out_there/pullrequest/34?_a=files&path=/src/app.js')
@@ -104,10 +138,10 @@ test('selecting text does not ask for blame', async ({ page }) => {
 })
 
 test('blames the version on screen when one update is picked', async ({ page }) => {
+  const asked = page.waitForRequest((request) => request.url().includes(`itemVersion.version=${FIRST}`))
   await openFile(page, '/README.md', '&base=2&iteration=3')
   const editor = page.locator(CODE_EDITOR)
   await expect(editor).toHaveAttribute(ATTR.originalCommit, FIRST)
-  const asked = page.waitForRequest((request) => request.url().includes(`itemVersion.version=${FIRST}`))
   await clickLine(side(page, 'original'), 1)
   await asked
   await expect(note(page)).toHaveText(MAIN_NOTE)

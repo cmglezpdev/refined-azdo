@@ -26,7 +26,7 @@ type WholePrPreset = PromptPreset & { kind: WholePrKind }
 
 const isForWholePr = (preset: PromptPreset): preset is WholePrPreset => preset.kind !== 'one-comment'
 
-/** "Copy prompt" in the header: prompts about the failing build, all open comments and the merge conflicts. */
+/** "Copy prompt" in the header: prompts about the failing build, all open comments, the merge conflicts and a review. */
 export function PromptMenu({ pr, settings }: { pr: PullRequest; settings: Settings }) {
   const [titleRow] = useAnchors('.repos-pr-header .repos-pr-title-row')
   const ref = useRef<HTMLDivElement>(null)
@@ -112,7 +112,12 @@ function Entries({ pr, bots, presets, onPick }: EntriesProps) {
       ? { values: { conflicts: describeConflicts(conflicts.data, branchName(pr.sourceRef), branchName(pr.targetRef)) } }
       : { missing: 'No conflicts' }
   }
-  const subjects: Record<WholePrKind, Subject> = { 'failing-build': failingBuild(), 'all-comments': allComments(), conflicts: mergeConflicts() }
+  const subjects: Record<WholePrKind, Subject> = {
+    'failing-build': failingBuild(),
+    'all-comments': allComments(),
+    conflicts: mergeConflicts(),
+    review: { values: {} },
+  }
 
   return (
     <Menu
