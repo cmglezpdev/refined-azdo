@@ -36,6 +36,18 @@ jobs:
         run: |
           printf '%s\n' "$TITLE" | grep -Eq '^(feat|fix|perf|docs|chore|ci|refactor|test|build|style|revert)(\([a-z0-9-]+\))?!?: .' \
             || { echo "Write the title as type(scope): subject, for example fix(blame): ..."; exit 1; }
+      # Each of these types makes a release, and the store gets it. `exclude-paths` in the release-please config is not
+      # enough, because one file out of those folders brings the whole pull request back.
+      - name: Release only a change to the extension
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ github.event.pull_request.title }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          printf '%s\n' "$TITLE" | grep -Eq '^((feat|fix|perf|revert)(\([a-z0-9-]+\))?|[a-z]+(\([a-z0-9-]+\))?!): ' || exit 0
+          files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')
+          printf '%s\n' "$files" | grep -Eq '^(src|public)/|^(wxt\.config\.ts|package\.json|pnpm-lock\.yaml)$' \
+            || { echo "This changes nothing in the extension, so it must not make a release. Use build, chore, ci or docs in the title, for example build(site): ..."; exit 1; }
       - name: Leave the version to the Release workflow
         if: ${{ !startsWith(github.head_ref, 'release-please--') }}
         env:
