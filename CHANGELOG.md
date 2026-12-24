@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/cmglezpdev/refined-azdo/compare/v0.4.0...v0.5.0) (2026-12-24)
+
+
+### Features
+
+* **site:** add the web page of the extension ([#29](https://github.com/cmglezpdev/refined-azdo/issues/29)) ([9def53f](https://github.com/cmglezpdev/refined-azdo/commit/9def53f9100740200c8f8498ed147e33ecd9fd34))
+
 ## [0.4.0](https://github.com/cmglezpdev/refined-azdo/compare/v0.3.1...v0.4.0) (2026-12-22)
 
 
