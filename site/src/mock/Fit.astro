@@ -1,0 +1,14 @@
+---
+/** Shows a w by h area of a mock, scaled to the width of its parent with CSS only. `x` and `y` move the area. */
+interface Props {
+  w: number
+  h: number
+  x?: number
+  y?: number
+}
+const { w, h, x = 0, y = 0 } = Astro.props
+---
+
+<div class="fit" style={`--w:${w}px;--h:${h}px;--x:${-x}px;--y:${-y}px`}>
+  <div class="fit-box"><div class="fit-in"><slot /></div></div>
+</div>

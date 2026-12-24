@@ -1,0 +1,64 @@
+---
+import font from '@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2?url'
+import Analytics from '@vercel/analytics/astro'
+import { links, meta, version } from '@/data/site'
+import '@/styles/global.css'
+
+const { name, title, description, imageAlt } = meta
+const url = new URL('/', Astro.site).href
+const image = new URL('/og.png', url).href
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name,
+  url,
+  description,
+  image,
+  applicationCategory: 'BrowserApplication',
+  operatingSystem: 'Chrome, Edge, Brave',
+  softwareVersion: version ?? undefined,
+  installUrl: links.store,
+  license: links.license,
+  isAccessibleForFree: true,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  author: { '@type': 'Person', name: 'cmglezpdev', url: links.author },
+  sameAs: [links.source, links.store],
+}
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#0078d4" />
+    <link rel="canonical" href={url} />
+    <link rel="sitemap" href="/sitemap.xml" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/icon-48.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={name} />
+    <meta property="og:url" content={url} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={imageAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  </head>
+  <body>
+    <slot />
+    <Analytics />
+    <script>
+      import '@/scripts/store-version'
+    </script>
+  </body>
+</html>

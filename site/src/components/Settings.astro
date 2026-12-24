@@ -1,0 +1,47 @@
+---
+import { featureGroups, type FeatureGroup } from '@/data/features'
+import { links, meta } from '@/data/site'
+import Switch from './Switch.astro'
+import Version from './Version.astro'
+
+/** The complete list, drawn as the settings page of the extension. */
+const columns: FeatureGroup['id'][][] = [['list', 'files'], ['page', 'icons']]
+const group = (id: FeatureGroup['id']) => featureGroups.find((one) => one.id === id)!
+const total = featureGroups.flatMap(({ features }) => features).length
+---
+
+<section id="features" class="settings" data-settings>
+  <div class="wrap py-20 lg:py-28">
+    <h2 class="max-w-[16ch]">Every feature has its own switch</h2>
+    <p class="mt-5 max-w-[44ch] text-lg lg:text-xl">This is all of it, laid out like the settings of the extension. Every feature is on at first. Turn off what you do not want.</p>
+
+    <div class="options">
+      <div class="options-top">
+        <p><b>{meta.name}</b> <span class="hint"><Version class="after:content-['_']" />from <a href={links.store}>the Chrome Web Store</a></span></p>
+        <div class="flex items-center gap-4">
+          <span class="hint" role="status"><span data-count>{total}</span> of {total} on</span>
+          <Switch data-master>All features</Switch>
+        </div>
+      </div>
+      <div class="options-columns">
+        {columns.map((ids) => (
+          <div>
+            {ids.map(group).map(({ id, title, features }) => (
+              <section class="options-card">
+                <h3>{title}</h3>
+                <ul>
+                  {features.map(({ name, text }, i) => (
+                    <li data-feature>
+                      <Switch id={`${id}-${i}`} aria-describedby={`${id}-${i}-text`} />
+                      <div><label for={`${id}-${i}`}>{name}</label><p id={`${id}-${i}-text`}>{text}</p></div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>

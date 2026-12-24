@@ -1,0 +1,23 @@
+---
+import Fit from '@/mock/Fit.astro'
+
+/** An area of a mock, as [x, y, width, height] in the pixels of the mock. */
+type Area = [x: number, y: number, w: number, h: number]
+interface Props {
+  /** The width of the mock. */
+  natural?: number
+  area: Area
+  /** Phones get their own, closer area. */
+  phone: Area
+  /** Where the area of a phone moves to when the film sets `near`. */
+  phoneNear?: [x: number, y: number]
+  /** The width of the mock on a phone, for one that can be narrower. */
+  phoneNatural?: number
+}
+const { natural = 960, area: [x, y, w, h], phone, phoneNear = [phone[0], phone[1]], phoneNatural = natural } = Astro.props
+const small = `--px:${-phone[0]}px;--py:${-phone[1]}px;--pw:${phone[2]}px;--ph:${phone[3]}px;--nx:${-phoneNear[0]}px;--ny:${-phoneNear[1]}px;--n:${natural}px;--pn:${phoneNatural}px`
+---
+
+<div class="shot" style={small}>
+  <Fit {x} {y} {w} {h}><div class="shot-mock"><slot /></div></Fit>
+</div>

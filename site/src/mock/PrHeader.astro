@@ -1,0 +1,64 @@
+---
+import Avatar from './Avatar.astro'
+import Glyph from './Glyph.astro'
+import Scene, { type Props as SceneProps } from './Scene.astro'
+
+/**
+ * The header of a pull request, with the merge order and the prompt menu. Natural size: 960 x 330, or 960 x 520 with `agent`.
+ * States: menu = open, paste = yes, merged = 1 | 2.
+ */
+interface Props extends Omit<SceneProps, 'label'> {
+  /** A coding agent under the header, where the film pastes the prompt. */
+  agent?: boolean
+}
+const { agent = false, ...scene } = Astro.props
+const prompt = `Resolve the active review comments on this pull request.
+
+Pull request: Show who can see a dashboard on its share dialog
+Branch: dashboard-access into main
+
+Comments:
+1. src/share/ShareDialog.tsx:64 (Bo Lind)
+   The owner can remove their own access here.
+2. src/share/AccessList.tsx:18 (Bo Lind)
+   Sort by name, so the list does not jump.
+
+Judge each comment on its merits against the current code.`
+---
+
+<Scene label="The header of a pull request in Azure DevOps, with the additions of Refined AzDO" {...scene}>
+  <div class="header">
+    <div class="head-top">
+      <h4>Show who can see a dashboard on its share dialog</h4>
+      <span class="rx btn copy-prompt">Copy prompt<Glyph line="down" size={12} />
+        <span class="pop prompts" data-menu-is="open">
+          <span class="off">Fix the failing build<small>No failing build</small></span>
+          <span class="opt">Resolve the active comments</span>
+          <span class="off">Resolve the merge conflicts<small>No conflicts</small></span>
+          <span>Review this pull request</span>
+        </span>
+      </span>
+      <span class="btn primary">Approve<Glyph line="down" size={12} /></span>
+      <span class="btn">Complete<Glyph line="down" size={12} /></span>
+    </div>
+    <div class="head-sub">
+      <span class="state">Active</span> !412 <Avatar who="ana" size={24} /> Ana Ruiz proposes to merge <a>dashboard-access</a> into <a>main</a>
+      <span class="rx copy-target"><Glyph line="copy" size={14} /></span>
+    </div>
+    <div class="rx order">
+      <Glyph line="clock" />
+      <div>
+        <p class="o-both">Merge these first, in this order</p><p class="o-one">Merge <a>!407 Check access when a dashboard is shared</a> first</p>
+        <div class="o-1"><a>!405 Add the access model for shared dashboards</a><small>Alex Kim · <b class="good">2 approvals</b> · <b class="good">Required checks passed</b></small></div>
+        <div class="o-2"><a class="o-both">!407 Check access when a dashboard is shared</a><small>Bo Lind · <b class="good">1 approval</b> · <b class="wait o-run">1 required check running</b><b class="good o-pass">Required checks passed</b></small></div>
+      </div>
+    </div>
+    <div class="tabs"><span class="on">Overview</span><span>Files</span><span>Updates</span><span>Commits</span></div>
+    {agent && (
+      <div class="agent">
+        <div class="agent-bar"><i></i><i></i><i></i>coding agent</div>
+        <pre><span class="agent-hint">Paste the prompt here</span><span class="agent-text">{prompt}</span></pre>
+      </div>
+    )}
+  </div>
+</Scene>

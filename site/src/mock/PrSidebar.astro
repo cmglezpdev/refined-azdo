@@ -1,0 +1,26 @@
+---
+import Glyph from './Glyph.astro'
+import Scene, { type Props as SceneProps } from './Scene.astro'
+
+/**
+ * The right column of a pull request: linked work items and Waiting on. Natural size: 360 x 330.
+ * States: dep = merged when the pull request that this one waits on gets merged.
+ */
+type Props = Omit<SceneProps, 'label'>
+const work = [['Issue 4: Access list on share', '3.5h / 8h'], ['Issue 5: Roles in the share dialog', '6h / 5h']]
+---
+
+<Scene label="The sidebar of a pull request, with the time on its work items and the pull requests it waits on" {...Astro.props}>
+  <div class="side">
+    <h5>Work items</h5>
+    {work.map(([title, time]) => (
+      <div class="side-row"><i class="wi"></i><div><a>{title}</a><small><i class="dot"></i>Doing · <span class="rx">{time}</span><span class="sx">Updated Yesterday</span></small></div><Glyph line="close" size={12} /></div>
+    ))}
+    <div class="rx">
+      <h5>Waiting on</h5>
+      <small class="side-sum"><span class="d-open">1 open, 1 merged</span><span class="d-done">2 merged</span></small>
+      <div class="side-row"><span class="disc"><Glyph class="d-open" line="clock" size={12} /><Glyph class="d-done" line="check" size={10} /></span><div><a>!77 Add an endpoint that lists who can access</a><small><span class="d-open">Active</span><span class="d-done">Merged</span> · api-server · Priya Shah</small></div><Glyph line="close" size={12} /></div>
+      <div class="side-row merged"><span class="disc"><Glyph line="check" size={10} /></span><div><a>!74 Name the roles in the access API</a><small>Merged · api-server · Kenji Mori</small></div><Glyph line="close" size={12} /></div>
+    </div>
+  </div>
+</Scene>

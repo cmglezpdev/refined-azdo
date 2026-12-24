@@ -1,0 +1,25 @@
+---
+import Switch from './Switch.astro'
+
+/** One feature: what it gives, a switch with its name, and a scene that the switch shows with and without it. */
+interface Props {
+  name: string
+  title: string
+  layout: 'bleed-right' | 'bleed-left' | 'panel' | 'panel-below' | 'band' | 'half' | 'strip'
+  tone?: 'azure' | 'sky' | 'deep' | 'plain'
+}
+const { name, title, layout, tone = 'sky' } = Astro.props
+---
+
+<section class="demo" data-demo data-layout={layout} data-tone={tone}>
+  <div class="demo-in">
+    <div class="demo-text">
+      <h2>{title}</h2>
+      <div class="demo-more">
+        <p><slot name="text" /></p>
+        <Switch>{name}</Switch>
+      </div>
+    </div>
+    <div class="demo-stage"><slot /></div>
+  </div>
+</section>

@@ -1,0 +1,107 @@
+---
+import '@fontsource-variable/schibsted-grotesk'
+import '@/styles/page.css'
+import { links } from '@/data/site'
+import Demo from '@/components/Demo.astro'
+import Hero from '@/components/Hero.astro'
+import Settings from '@/components/Settings.astro'
+import Shot from '@/components/Shot.astro'
+import Version from '@/components/Version.astro'
+import Base from '@/layouts/Base.astro'
+import FilesTab from '@/mock/FilesTab.astro'
+import PrFeed from '@/mock/PrFeed.astro'
+import PrHeader from '@/mock/PrHeader.astro'
+import PrList from '@/mock/PrList.astro'
+import PrSidebar from '@/mock/PrSidebar.astro'
+
+const footer = [
+  ['Source', links.source],
+  ['Changelog', links.changelog],
+  ['Privacy', links.privacy],
+  ['MIT license', links.license],
+]
+---
+
+<Base>
+  <div class="sw" id="top">
+    <Hero />
+    <main>
+      <Demo name="Status" title="See what each pull request waits on" layout="bleed-right" tone="azure">
+        <Fragment slot="text">The icon before the title shows the step: a work item, an approval, open comments or the build. Hover it to read every step.</Fragment>
+        <Shot area={[0, 0, 570, 400]} phone={[8, 116, 420, 280]}><PrList film="status" state={{ card: 'status' }} /></Shot>
+      </Demo>
+
+      <Demo name="Open comments by author" title="Know who left the open comments" layout="panel">
+        <Fragment slot="text">Each row shows who wrote the open comments, and how many. Hover the count to read them with their file, line and age.</Fragment>
+        <Shot area={[0, 0, 960, 330]} phone={[14, 0, 440, 330]} phoneNear={[486, 0]}><PrList film="comments" state={{ card: 'comments', near: 'yes' }} /></Shot>
+      </Demo>
+
+      <Demo name="Merge order" title="Merge them in the right order" layout="bleed-left" tone="plain">
+        <Fragment slot="text">Under the header, you see the open pull requests to merge before this one, with their reviews and checks.</Fragment>
+        <Shot area={[0, 0, 570, 262]} phone={[14, 0, 480, 262]}><PrHeader film="order" /></Shot>
+      </Demo>
+
+      <Demo name="Prompt menu" title="Hand the comments to your coding agent" layout="band" tone="deep">
+        <Fragment slot="text">One button copies the active comments with their file, line, replies and link. It also has prompts for a failing build, for conflicts and for a review.</Fragment>
+        <Shot area={[0, 0, 960, 530]} phone={[450, 0, 440, 316]} phoneNear={[20, 214]}><PrHeader film="prompt" agent state={{ paste: 'yes', near: 'yes' }} /></Shot>
+      </Demo>
+
+      <div class="wrap pair">
+        <Demo name="Fold resolved comments and pushes" title="What is done takes one line" layout="half">
+          <Fragment slot="text">Active comments stay in full. Click a line to open it again.</Fragment>
+          <Shot natural={600} area={[0, 0, 600, 480]} phone={[0, 0, 440, 480]} phoneNatural={440}><PrFeed film="feed" state={{ fold: 'yes' }} /></Shot>
+        </Demo>
+        <Demo name="Waiting on" title="Know when the one you need merges" layout="half" tone="azure">
+          <Fragment slot="text">The live status of the pull requests that the author links to, also in other organizations. Work items show their time.</Fragment>
+          <Shot natural={360} area={[0, 0, 360, 330]} phone={[0, 0, 360, 330]}><PrSidebar film="waiting" /></Shot>
+        </Demo>
+      </div>
+
+      <Demo name="Browse the whole repository" title="Open any file, changed or not" layout="panel-below" tone="azure">
+        <Fragment slot="text">Switch the tree from Changes to Repository. Search finds any file by part of its name or path.</Fragment>
+        <Shot area={[0, 0, 960, 480]} phone={[0, 0, 440, 430]}><FilesTab film="repository" state={{ tree: 'repo' }} /></Shot>
+      </Demo>
+
+      <Demo name="Blame on click" title="Click a line to see who wrote it" layout="strip" tone="plain">
+        <Fragment slot="text">You also get the date and the pull request it came from. Orange means over a year ago.</Fragment>
+        <Shot area={[300, 98, 660, 226]} phone={[300, 98, 440, 225]} phoneNear={[500, 98]}><FilesTab film="blame" state={{ blame: 'card', near: 'yes' }} /></Shot>
+      </Demo>
+
+      <div class="wrap pair pair-flip">
+        <Demo name="Material icons" title="Tell files apart by their icon" layout="half" tone="deep">
+          <Fragment slot="text">In pull requests, commits and Repos.</Fragment>
+          <Shot area={[0, 60, 250, 260]} phone={[0, 60, 250, 230]}><FilesTab /></Shot>
+        </Demo>
+        <Demo name="Hide tests" title="Take the tests out of the tree" layout="half">
+          <Fragment slot="text">One button hides the test files. The patterns are yours to edit.</Fragment>
+          <Shot area={[0, 0, 580, 420]} phone={[0, 0, 440, 420]} phoneNear={[120, 0]}><FilesTab film="tests" state={{ tests: 'hidden' }} /></Shot>
+        </Demo>
+      </div>
+
+      <Settings />
+
+      <section class="wrap py-24 lg:py-32">
+        <h2 class="max-w-[24ch]">It talks only to Azure DevOps.</h2>
+        <p class="mt-6 max-w-[52ch] text-lg lg:text-xl">It uses the session you are signed in with, or a token that you save to read another organization. The extension has no server and no tracking. It is free, and the code is open under the MIT license.</p>
+        <a class="link text-link mt-2 text-lg" href={links.privacy}>Read the privacy policy</a>
+      </section>
+    </main>
+
+    <footer class="stage end">
+      <div class="wrap">
+        <h2>Switch it on.</h2>
+        <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+          <a class="cta" href={links.store}>Add to Chrome</a>
+          <p class="text-lg"><Version class="after:content-['._']" />Also works in Edge and Brave.</p>
+        </div>
+        <div class="end-links">
+          <ul>{footer.map(([text, href]) => <li><a class="link" href={href}>{text}</a></li>)}</ul>
+          <p>Not affiliated with Microsoft. File icons by <a class="link" href={links.icons}>Material Icon Theme</a>.</p>
+        </div>
+      </div>
+    </footer>
+  </div>
+  <script>
+    import '@/scripts/switches'
+  </script>
+</Base>

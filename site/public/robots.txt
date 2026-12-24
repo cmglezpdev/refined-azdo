@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://refined-azdo.cmglezp.dev/sitemap.xml

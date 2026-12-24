@@ -1,0 +1,11 @@
+---
+import { version } from '@/data/site'
+
+/** The version in the Chrome Web Store. It stays hidden while nobody knows it. */
+interface Props {
+  class?: string
+}
+const { class: className } = Astro.props
+---
+
+<span data-store-version hidden={!version} class={className}>Version <b style="font-weight:inherit">{version}</b></span>

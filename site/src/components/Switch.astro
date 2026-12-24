@@ -1,0 +1,11 @@
+---
+import type { HTMLAttributes } from 'astro/types'
+
+/** A switch that is on at first. Its name is the text in the slot, or a `<label>` that points to its `id`. */
+type Props = HTMLAttributes<'button'>
+---
+
+<button type="button" role="switch" aria-checked="true" class="switch" {...Astro.props}>
+  <span class="track"><span class="knob"></span></span>
+  <slot />
+</button>

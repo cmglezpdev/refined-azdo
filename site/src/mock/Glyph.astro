@@ -1,0 +1,29 @@
+---
+import { LINE, STATUS, STATUS_TONE, TONE, type LineName, type StatusName, type ToneName } from './glyphs'
+
+/** Pass one of `status`, `tone` or `line`. */
+interface Props {
+  status?: StatusName
+  tone?: ToneName
+  line?: LineName
+  size?: number
+  class?: string
+}
+const { status, tone, line, size = tone ? 12 : 16, class: className } = Astro.props
+const shape = status ? STATUS[status] : tone ? TONE[tone] : LINE[line!]
+---
+
+<svg
+  class:list={['g', className]}
+  data-tone={status ? STATUS_TONE[status] : tone}
+  width={size}
+  height={size}
+  viewBox="0 0 16 16"
+  fill="none"
+  stroke="currentColor"
+  stroke-width={tone ? 2 : line ? 1.2 : 1.6}
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+  set:html={shape}
+/>

@@ -1,0 +1,137 @@
+---
+import FileIcon from './FileIcon.astro'
+import Glyph from './Glyph.astro'
+import Scene, { type Props as SceneProps } from './Scene.astro'
+
+/**
+ * The Files tab of a pull request. Natural size: 960 x 480. The tree alone is the left 300px.
+ * States: tree = repo | search, file = router, tests = hidden, blame = note | card.
+ */
+type Props = Omit<SceneProps, 'label'>
+
+interface TreeRow { name: string; icon: string; depth: number; folder?: 'open' | 'closed'; test?: boolean; added?: boolean; changed?: boolean; here?: 'diff' | 'router' }
+const trees: Record<'changes' | 'repo' | 'search', TreeRow[]> = {
+  changes: [
+    { name: 'src', icon: 'folder-src-open', depth: 0, folder: 'open' },
+    { name: 'share', icon: 'folder-components-open', depth: 1, folder: 'open' },
+    { name: 'AccessList.tsx', icon: 'react_ts', depth: 2, added: true },
+    { name: 'AccessList.test.tsx', icon: 'test-jsx', depth: 2, added: true, test: true },
+    { name: 'ShareDialog.tsx', icon: 'react_ts', depth: 2, here: 'diff' },
+    { name: 'ShareDialog.test.tsx', icon: 'test-jsx', depth: 2, test: true },
+    { name: 'share.css', icon: 'css', depth: 2 },
+    { name: 'api', icon: 'folder-api-open', depth: 1, folder: 'open' },
+    { name: 'access.ts', icon: 'typescript', depth: 2, added: true },
+    { name: 'access.test.ts', icon: 'test-ts', depth: 2, added: true, test: true },
+    { name: 'azure-pipelines.yml', icon: 'azure-pipelines', depth: 0 },
+  ],
+  repo: [
+    { name: 'docs', icon: 'folder-docs', depth: 0, folder: 'closed' },
+    { name: 'public', icon: 'folder-public', depth: 0, folder: 'closed' },
+    { name: 'src', icon: 'folder-src-open', depth: 0, folder: 'open', changed: true },
+    { name: 'api', icon: 'folder-api', depth: 1, folder: 'closed', changed: true },
+    { name: 'share', icon: 'folder-components', depth: 1, folder: 'closed', changed: true },
+    { name: 'tests', icon: 'folder-test', depth: 1, folder: 'closed' },
+    { name: 'router.ts', icon: 'routing', depth: 1 },
+    { name: '.gitignore', icon: 'git', depth: 0 },
+    { name: 'azure-pipelines.yml', icon: 'azure-pipelines', depth: 0, changed: true },
+    { name: 'Dockerfile', icon: 'docker', depth: 0 },
+    { name: 'package.json', icon: 'json', depth: 0 },
+  ],
+  search: [
+    { name: 'router.ts', icon: 'routing', depth: 0, here: 'router' },
+    { name: 'router.test.ts', icon: 'test-ts', depth: 0 },
+    { name: 'routing.md', icon: 'markdown', depth: 0 },
+    { name: 'useRouter.ts', icon: 'typescript', depth: 0 },
+    { name: 'useRouter.test.ts', icon: 'test-ts', depth: 0 },
+    { name: 'routes.json', icon: 'json', depth: 0 },
+  ],
+}
+
+type Code = [kind: '' | '+' | '-', html: string]
+const k = (text: string) => `<i class="k">${text}</i>`
+const s = (text: string) => `<i class="s">'${text}'</i>`
+const diff: Code[] = [
+  ['', `${k('import')} { AccessList } ${k('from')} ${s('./AccessList')}`],
+  ['', `${k('import')} { useAccess } ${k('from')} ${s('../api/access')}`],
+  ['', ''],
+  ['', `${k('export function')} ShareDialog({ dashboard, onClose }: Props) {`],
+  ['', `  ${k('const')} link = useShareLink(dashboard.id)`],
+  ['-', `  ${k('const')} people = dashboard.viewers`],
+  ['+', `  ${k('const')} { people, owner } = useAccess(dashboard.id)`],
+  ['', ''],
+  ['', `  ${k('return')} (`],
+  ['', `    &lt;Dialog title=${s('Share')} onClose={onClose}&gt;`],
+  ['', '      &lt;CopyField value={link} /&gt;'],
+  ['-', '      &lt;p&gt;{people.length} people&lt;/p&gt;'],
+  ['+', '      &lt;AccessList people={people} owner={owner} /&gt;'],
+  ['', '    &lt;/Dialog&gt;'],
+  ['', '  )'],
+  ['', '}'],
+]
+const router = [
+  `${k('import')} { createRouter } ${k('from')} ${s('@app/router')}`,
+  '',
+  `${k('export const')} router = createRouter({`,
+  `  ${s('/')}: () =&gt; ${k('import')}(${s('./pages/Home')}),`,
+  `  ${s('/dashboards/:id')}: () =&gt; ${k('import')}(${s('./pages/Dashboard')}),`,
+  `  ${s('/search')}: () =&gt; ${k('import')}(${s('./pages/Search')}),`,
+  '})',
+  '',
+  `${k('export function')} link(id: string, tab?: string) {`,
+  `  ${k('const')} path = router.path(${s('/dashboards/:id')}, { id })`,
+  `  ${k('return')} tab ? path + ${s('?tab=')} + tab : path`,
+  '}',
+  '',
+  `${k('export type')} Route = ${k('keyof typeof')} router.routes`,
+]
+const BLAMED = 4
+---
+
+<Scene label="The files of a pull request in Azure DevOps, with the additions of Refined AzDO" {...Astro.props}>
+  <div class="files">
+    <div class="tools">
+      <span class="btn">All Changes<Glyph line="down" size={12} /></span>
+      <span class="btn"><Glyph line="filter" size={14} />Filter</span>
+      <span class="rx mode"><span class="m-changes">Changes</span><span class="m-repo">Repository</span></span>
+      <span class="rx btn hide-tests"><Glyph line="flask" size={14} /><em class="t-off">Hide tests</em><em class="t-on">3 tests hidden</em></span>
+      <span class="tools-note">8 changed files</span>
+    </div>
+    <div class="split">
+      <div class="tree">
+        <div class="find"><Glyph line="search" size={14} /><em>Search files</em><span class="typed"></span></div>
+        {Object.entries(trees).map(([name, rows]) => (
+          <div class="branch" data-tree-is={name}>
+            {rows.map((row) => (
+              <div class:list={['leaf', { test: row.test, added: row.added }]} data-here={row.here}>
+                <div style={`padding-left:${8 + row.depth * 16}px`}>
+                  <span class="twig">{row.folder && <Glyph line={row.folder === 'open' ? 'down' : 'right'} size={10} />}</span>
+                  <FileIcon name={row.icon} /><span>{row.name}</span>
+                  {row.changed && <u></u>}
+                </div>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+      <div class="code">
+        <div class="view v-diff">
+          <div class="path"><FileIcon name="react_ts" />/src/share/<b>ShareDialog.tsx</b><em class="minus">-2</em><em class="plus">+2</em></div>
+          {diff.map(([kind, html], i) => (
+            <div class:list={['ln', { plus: kind === '+', minus: kind === '-', blamed: i === BLAMED }]}>
+              <u>{i + 1}</u><s>{kind}</s><code set:html={html} />
+              {i === BLAMED && (
+                <span class="blame">Mia Stone, <b>2 years ago</b> · Add share links
+                  <span class="pop commit-card" data-blame-is="card"><b>Add share links to dashboards</b><span>Mia Stone, <b>2 years ago</b></span><small>Mar 4, 2024, 10:43 AM</small><small><a>Commit 91b4c0da</a> <a>Pull request !118</a></small></span>
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+        <div class="view v-router">
+          <div class="path"><FileIcon name="routing" />/src/<b>router.ts</b><em>Not changed in this pull request</em></div>
+          {router.map((html, i) => <div class="ln"><u>{i + 1}</u><s></s><code set:html={html} /></div>)}
+        </div>
+      </div>
+    </div>
+  </div>
+</Scene>
