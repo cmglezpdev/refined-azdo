@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.4.0](https://github.com/cmglezpdev/refined-azdo/compare/v0.3.1...v0.4.0) (2026-12-22)
+
+
+### Features
+
+* **pr-list:** sort Assigned to me by open comments ([#27](https://github.com/cmglezpdev/refined-azdo/issues/27)) ([e496b48](https://github.com/cmglezpdev/refined-azdo/commit/e496b48c7057f68613cd5dfee1e4f2652f2f4d10))
+* **settings:** an orange icon and the settings page tell the copy from GitHub apart from the store one ([#26](https://github.com/cmglezpdev/refined-azdo/issues/26)) ([3a9c6fe](https://github.com/cmglezpdev/refined-azdo/commit/3a9c6fea7d486ef19660e0378caf7b9a891ff7e1))
+* **waiting-on:** show the status of pull requests in other organizations with a saved read-only token ([#13](https://github.com/cmglezpdev/refined-azdo/issues/13)) ([699375b](https://github.com/cmglezpdev/refined-azdo/commit/699375b7ddff4e7d0f09509c6f17abeb46901aa5))
+
 ## [0.3.1](https://github.com/cmglezpdev/refined-azdo/compare/v0.3.0...v0.3.1) (2026-12-18)
 
 
