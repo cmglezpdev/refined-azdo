@@ -1,0 +1,23 @@
+---
+import type { FilmName } from '@/scripts/films'
+
+/**
+ * The root of every mock: a picture of Azure DevOps drawn with HTML.
+ * A script plays its `film` with `mount(root)`. `state` is the frame before that, and the only one without scripts.
+ */
+export interface Props {
+  film?: FilmName
+  state?: Record<string, string>
+  /** What the picture shows, for screen readers. */
+  label: string
+}
+const { film, state = {}, label } = Astro.props
+const attributes = Object.fromEntries(Object.entries(state).map(([key, value]) => [`data-${key}`, value]))
+---
+
+<div class="az" role="img" aria-label={label} data-film={film} {...attributes}>
+  <div class="contents" aria-hidden="true"><slot /></div>
+  <svg class="cursor" width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+    <path d="M4 2l13.5 9.2-6 1.2 3.4 6.4-2.7 1.4-3.4-6.5L4 17.8z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"></path>
+  </svg>
+</div>

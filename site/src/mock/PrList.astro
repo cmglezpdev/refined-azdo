@@ -1,0 +1,118 @@
+---
+import Avatar from './Avatar.astro'
+import Glyph from './Glyph.astro'
+import { people, type Person } from './people'
+import Scene, { type Props as SceneProps } from './Scene.astro'
+import type { StatusName } from './glyphs'
+
+/**
+ * The list of pull requests. Natural size: 960 x 640 with `bar`, or 960 x 470 without it.
+ * States: card = status | comments | stack, build = deploy | ready.
+ */
+interface Props extends Omit<SceneProps, 'label'> {
+  /** The title, the tabs and the filter bar over the rows. */
+  bar?: boolean
+  label?: string
+}
+const { bar = false, label = 'The list of pull requests in Azure DevOps, with the additions of Refined AzDO', ...scene } = Astro.props
+
+interface Row {
+  id: number
+  who: Person
+  title: string
+  status: StatusName
+  after?: number
+  count: number
+  authors?: [Person, number][]
+  notes?: number
+  updated: string
+}
+const rows: Row[] = [
+  { id: 409, who: 'alex', title: 'Cache search results per user', status: 'openComments', count: 4, authors: [['priya', 2], ['kenji', 1]], notes: 1, updated: 'Yesterday' },
+  { id: 415, who: 'alex', title: 'Share search results with a link', status: 'needsApproval', after: 409, count: 0, updated: 'Just now' },
+  { id: 412, who: 'ana', title: 'Show who can see a dashboard on its share dialog', status: 'building', count: 3, authors: [['bo', 2], ['copilot', 1]], updated: 'Just now' },
+  { id: 404, who: 'priya', title: 'Upgrade the charts library', status: 'buildFailed', count: 1, authors: [['ana', 1]], updated: 'Tuesday' },
+  { id: 402, who: 'bo', title: 'Move the dashboards to the new grid', status: 'conflicts', count: 1, authors: [['mia', 1]], updated: 'Sunday' },
+  { id: 406, who: 'kenji', title: 'Fix the date format in the CSV export', status: 'ready', count: 0, updated: 'Wednesday' },
+  { id: 398, who: 'mia', title: 'Rename the export job', status: 'conflicts', count: 0, updated: 'Dec 10' },
+]
+const threads: { who: Person; mine?: boolean; items: [string, string, string][] }[] = [
+  { who: 'priya', items: [
+    ['Should the key include the language? Two people can search in different ones.', 'SearchCache.ts:48', '2 days ago'],
+    ['Clear the cache when a dashboard is deleted.', 'dashboards.ts:112', 'Yesterday'],
+  ] },
+  { who: 'kenji', items: [['This runs once per key press. Can it wait for the last one?', 'useSearch.ts:23', 'Yesterday']] },
+]
+const steps = [
+  ['Work items must be linked', 'good', 'Passed'],
+  ['At least 2 reviewers must approve', 'good', 'Passed'],
+  ['Comments must be resolved', 'good', 'Passed'],
+] as const
+---
+
+<Scene label={label} {...scene}>
+  <div class="list">
+    {bar && (
+      <div>
+        <h4>Pull requests</h4>
+        <div class="tabs"><span>Mine</span><span class="on">Active</span><span>Completed</span><span>Abandoned</span></div>
+        <div class="filters card-box">
+          <div><span>Pull Request ID</span><span>Created by</span><span>Assigned to</span></div>
+          <div class="rx">
+            <span>Tags<Glyph line="down" size={12} /></span>
+            <span>Comments<Glyph line="down" size={12} /></span>
+            <span>Conflicts<Glyph line="down" size={12} /></span>
+            <span>Updated<Glyph line="down" size={12} /></span>
+          </div>
+        </div>
+      </div>
+    )}
+    <div class="card-box">
+      {rows.map((row) => (
+        <div class="row" data-id={row.id}>
+          <div class="row-in">
+            <Avatar who={row.who} />
+            <div class="row-text">
+              <div class="row-title">
+                <span class="rx status">
+                  {row.id === 412 ? <><Glyph class="b-run" status="building" /><Glyph class="b-ok" status="ready" /></> : <Glyph status={row.status} />}
+                </span>
+                <b>{row.title}</b>
+                {row.after && <span class="rx pill">after !{row.after}<span class="pop tip" data-card-is="stack">Builds on !{row.after} Cache search results per user<br /><em>This branch is 2 commits behind it</em></span></span>}
+              </div>
+              <div class="muted">{people[row.who].name} request !{row.id} into <Glyph line="branch" size={11} /> <code>main</code></div>
+            </div>
+            <div class="row-count">
+              <span class:list={['total', { none: !row.count }]}><Glyph line="chat" size={13} />{row.count}</span>
+              <span class="rx authors">
+                {row.authors?.map(([who, n]) => <span><Avatar who={who} size={16} gray />{n}</span>)}
+                {row.notes && <span class="mine"><Glyph line="note" size={14} />{row.notes}</span>}
+              </span>
+            </div>
+            <div class="row-date">Updated {row.updated}</div>
+          </div>
+          {row.id === 409 && (
+            <div class="pop threads" data-card-is="comments">
+              {threads.map(({ who, items }) => (
+                <section>
+                  <p><Avatar who={who} size={20} gray /><b>{people[who].name}</b> <em>{items.length}</em></p>
+                  {items.map(([text, file, age]) => <div><span>{text}</span><small>{file} · {age}</small></div>)}
+                </section>
+              ))}
+            </div>
+          )}
+          {row.id === 412 && (
+            <div class="pop steps" data-card-is="status">
+              <p><Glyph class="b-run" status="building" /><Glyph class="b-ok" status="ready" /><b class="b-test">ci-web · Test</b><b class="b-deploy">ci-web · Deploy preview</b><b class="b-ok">Ready to merge</b></p>
+              {steps.map(([name, tone, word]) => <div><Glyph tone={tone} />{name}<em>{word}</em></div>)}
+              <div><Glyph class="b-run" tone="running" /><Glyph class="b-ok" tone="good" /><a>ci-web</a><em class="b-run">Running</em><em class="b-ok">Passed</em></div>
+              <div class="in"><Glyph tone="good" />Build<em>Passed</em></div>
+              <div class="in"><Glyph class="b-test" tone="running" /><Glyph class="b-tested" tone="good" />Test<em class="b-test">Running</em><em class="b-tested">Passed</em></div>
+              <div class="in"><Glyph class="b-test" tone="neutral" /><Glyph class="b-deploy" tone="running" /><Glyph class="b-ok" tone="good" />Deploy preview<em class="b-test">Not started</em><em class="b-deploy">Running</em><em class="b-ok">Passed</em></div>
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  </div>
+</Scene>

@@ -1,0 +1,17 @@
+---
+import Glyph from './Glyph.astro'
+
+/** A Material icon, with the plain icon of Azure DevOps for when the extension is off. */
+interface Props {
+  name: string
+}
+const { name } = Astro.props
+const icons = import.meta.glob<string>('./icons/*.svg', { query: '?raw', import: 'default', eager: true })
+const svg = icons[`./icons/${name}.svg`]
+if (!svg) throw new Error(`No icon named ${name} in src/mock/icons`)
+---
+
+<span class="fi">
+  <span class="fi-new" set:html={svg} />
+  <Glyph class="fi-old" line={name.startsWith('folder') ? 'folder' : 'file'} />
+</span>

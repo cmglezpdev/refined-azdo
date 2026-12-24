@@ -1,0 +1,13 @@
+---
+import { people, type Person } from './people'
+
+interface Props {
+  who: Person
+  size?: number
+  /** The small gray circle that the extension adds to a row. */
+  gray?: boolean
+}
+const { who, size = 32, gray = false } = Astro.props
+---
+
+<span class="av" style={`--d:${size}px;--c:${gray ? '#666' : people[who].color}`}>{people[who].initials}</span>

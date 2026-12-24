@@ -1,0 +1,59 @@
+---
+import Avatar from './Avatar.astro'
+import Glyph from './Glyph.astro'
+import { people, type Person } from './people'
+import Scene, { type Props as SceneProps } from './Scene.astro'
+
+/**
+ * The discussion of a pull request. Natural size: 600 x 560.
+ * States: fold = yes folds what is done, open = push opens the last push again.
+ */
+type Props = Omit<SceneProps, 'label'>
+
+type Item =
+  | { kind: 'active'; who: Person; text: string }
+  | { kind: 'push'; n: number; commits: string[] }
+  | { kind: 'resolved'; comments: [Person, string, string][] }
+const items: Item[] = [
+  { kind: 'active', who: 'priya', text: 'Should the owner come first in the list? People look for them.' },
+  { kind: 'push', n: 6, commits: ['Put the owner first in the access list', 'Clear the cache when a role changes'] },
+  { kind: 'resolved', comments: [
+    ['bo', 'AccessList.tsx', 'Sort by name, so the list does not jump.'],
+    ['kenji', 'share.ts', 'This name says "get", but it also writes.'],
+  ] },
+  { kind: 'push', n: 5, commits: ['Show roles as tags'] },
+  { kind: 'resolved', comments: [['priya', 'ShareDialog.tsx', 'The dialog loses focus when it closes.']] },
+  { kind: 'active', who: 'bo', text: 'The owner can remove their own access here. Is that on purpose?' },
+]
+---
+
+<Scene label="The comments of a pull request, with the resolved ones folded to one line each" {...Astro.props}>
+  <div class="feed">
+    {items.map((item) =>
+      item.kind === 'active' ? (
+        <div class="card-box said">
+          <div class="said-top"><Avatar who={item.who} size={24} /><b>{people[item.who].name}</b><span>Active<Glyph line="down" size={12} /></span></div>
+          <p>{item.text}</p>
+          <div class="reply"><span>Write a reply...</span><i>Resolve</i></div>
+        </div>
+      ) : (
+        <div class:list={['done', item.kind]} data-n={item.kind === 'push' ? item.n : undefined}>
+          <div class="done-line"><div><div class:list={['bar', { 'card-box': item.kind === 'push' }]}>
+            <Glyph line="right" size={12} />
+            {item.kind === 'push'
+              ? <><b>Ana pushed {item.commits.length} commit{item.commits.length > 1 && 's'}</b><small>{item.commits.join(', ')}</small></>
+              : <><b>{item.comments.length} resolved comment{item.comments.length > 1 && 's'}</b><small>{item.comments.map(([, file]) => file).join(', ')}</small></>}
+          </div></div></div>
+          <div class="done-full"><div>
+            {item.kind === 'push' ? (
+              <div class="card-box said"><div class="said-top"><Avatar who="ana" size={24} /><b>Ana Ruiz pushed {item.commits.length} commit{item.commits.length > 1 && 's'} creating update {item.n}</b></div>
+                {item.commits.map((commit, i) => <p class="commit"><code>{['e60e6277', '91b4c0da'][i]}</code>{commit}</p>)}</div>
+            ) : item.comments.map(([who, file, text]) => (
+              <div class="card-box said"><div class="said-file">{file}</div><div class="said-top"><Avatar who={who} size={24} /><b>{people[who].name}</b><span>Resolved<Glyph line="down" size={12} /></span></div><p>{text}</p></div>
+            ))}
+          </div></div>
+        </div>
+      ),
+    )}
+  </div>
+</Scene>

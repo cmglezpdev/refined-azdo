@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "ignoreCommand": "sh scripts/vercel-ignore.sh",
+  "rewrites": [
+    {
+      "source": "/store-version",
+      "destination": "https://clients2.google.com/service/update2/crx?response=updatecheck&prodversion=140.0&acceptformat=crx3&x=id%3Djibefoecmllkdbgnmodladeepcpbjbfd%26uc"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/store-version",
+      "headers": [
+        { "key": "x-vercel-enable-rewrite-caching", "value": "1" },
+        { "key": "CDN-Cache-Control", "value": "max-age=3600" }
+      ]
+    }
+  ]
+}

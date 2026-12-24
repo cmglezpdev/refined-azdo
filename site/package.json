@@ -1,0 +1,26 @@
+{
+  "name": "@refined-azdo/site",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.25.1",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "test": "node --test",
+    "images": "astro build && node scripts/images.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/schibsted-grotesk": "5.3.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@vercel/analytics": "2.0.1",
+    "astro": "7.5.1",
+    "tailwindcss": "4.3.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@types/node": "26.6.11",
+    "typescript": "6.0.3"
+  }
+}
