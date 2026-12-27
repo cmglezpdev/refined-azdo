@@ -116,6 +116,30 @@ test('the settings page asks GitHub when it opens and on a click, and says when 
   await expect(banner(page).getByRole('heading')).toHaveText('Version 99.2.0 is out')
 })
 
+test('a copy from the store asks the browser, and offers to install the version it downloaded', async ({ context, page }) => {
+  const worker = await serviceWorker(context)
+  const installed = await worker.evaluate(() => (globalThis as any).chrome.runtime.getManifest().version as string)
+  // Only the settings page acts as a store copy. The browser adds `update_url` to what it installed from a store.
+  await page.addInitScript(() => {
+    const runtime = (globalThis as any).chrome.runtime
+    const manifest = runtime.getManifest()
+    runtime.getManifest = () => ({ ...manifest, update_url: 'https://clients2.google.com/service/update2/crx' })
+    runtime.requestUpdateCheck = async () => ({ status: 'no_update' })
+  })
+  await openSettings(worker, page)
+  await expect(page.getByText(`Version ${installed} from the Chrome Web Store`, { exact: true })).toBeVisible()
+  await expect(page.getByText('You have the latest version. Last checked just now', { exact: true })).toBeVisible()
+  await expect(page.getByRole('checkbox', { name: /^New versions/ })).toHaveCount(0)
+
+  await worker.evaluate(() => (globalThis as any).chrome.storage.local.set({ readyUpdate: '99.3.0' }))
+  const ready = page.getByRole('region', { name: 'Version 99.3.0 is ready' })
+  await expect(ready).toContainText(`You have version ${installed}.`)
+  await expect(ready.getByRole('button', { name: 'Install now' })).toBeVisible()
+
+  await worker.evaluate((version) => (globalThis as any).chrome.storage.local.set({ readyUpdate: version }), installed)
+  await expect(ready).toHaveCount(0)
+})
+
 test('a copy from GitHub has an orange icon, until the setting turns it off', async ({ context, page }) => {
   const worker = await serviceWorker(context)
   const noErrors = watchErrors(worker)

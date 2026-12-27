@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useState } from 'react'
-import { CHECKED_KEY, checkForUpdate, updatedByStore, type CheckResult } from '@/app/updates'
+import { CHECKED_KEY, checkForUpdate, READY_KEY, updatedByStore, type CheckResult } from '@/app/updates'
 import { MINUTE } from '@/constants'
 import { relativeAge } from '@/features/blame/age'
 import { useLocal } from './useLocal'
@@ -30,6 +30,8 @@ function message(check: Check): string | null {
 export function UpdateCheck() {
   const [check, setCheck] = useState<Check>({ kind: 'checking' })
   const checkedAt = useLocal<number>(CHECKED_KEY)
+  // Once the browser has downloaded it, the banner below says so.
+  const ready = useLocal<string>(READY_KEY)
   useEveryMinute()
 
   const run = useCallback(async (asked: boolean) => {
@@ -41,7 +43,8 @@ export function UpdateCheck() {
   useEffect(() => void run(false), [run])
 
   const checking = check.kind === 'checking'
-  const text = [message(check), !checking && checkedAt && `Last checked ${relativeAge(new Date(checkedAt).toISOString())}`].filter(Boolean).join('. ')
+  const shown = check.kind === 'available' && check.version === ready ? null : message(check)
+  const text = [shown, !checking && checkedAt && `Last checked ${relativeAge(new Date(checkedAt).toISOString())}`].filter(Boolean).join('. ')
   return (
     <p className="hint update-check" aria-live="polite">
       {text && <span>{text}</span>}

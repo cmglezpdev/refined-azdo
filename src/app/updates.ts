@@ -11,6 +11,8 @@ import { loadSettings, PREFIX } from './settings'
 export const RELEASE_KEY = 'latestRelease'
 /** When the last check got an answer, in milliseconds. */
 export const CHECKED_KEY = 'lastCheckedAt'
+/** The version that the store copy downloaded. The browser installs it when the service worker stops, or on a reload. */
+export const READY_KEY = 'readyUpdate'
 const LATEST_URL = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`
 const ALARM = 'update-check'
 const EVERY_MINUTES = 6 * 60
@@ -78,8 +80,18 @@ async function checkIfOn() {
   if ((await loadSettings()).updateCheck) await checkForUpdate()
 }
 
+function watchStoreUpdates() {
+  browser.runtime.onUpdateAvailable.addListener(({ version }) => void browser.storage.local.set({ [READY_KEY]: version }))
+  const forgetInstalled = async () => {
+    const ready = (await browser.storage.local.get(READY_KEY))[READY_KEY] as string | undefined
+    if (ready && !isNewer(ready, installedVersion())) await browser.storage.local.remove(READY_KEY)
+  }
+  browser.runtime.onInstalled.addListener(() => void forgetInstalled())
+  browser.runtime.onStartup.addListener(() => void forgetInstalled())
+}
+
 export function watchForUpdates() {
-  if (updatedByStore()) return
+  if (updatedByStore()) return watchStoreUpdates()
   // Alarms and badges can be lost when the browser restarts.
   const start = () => {
     void browser.alarms.create(ALARM, { periodInMinutes: EVERY_MINUTES })
