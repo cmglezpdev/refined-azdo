@@ -20,8 +20,10 @@
 .sw .link { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline transparent; text-underline-offset: 4px; transition: text-decoration-color .15s; }
 .sw .link:hover, .sw .text-link, .sw .end p .link { text-decoration-color: currentColor; }
 .sw .text-link { color: #005a9e; }
-.sw .cta { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 28px; border-radius: 8px; background: #fff; color: #005a9e; font-size: 1.1875rem; font-weight: 700; transition: background-color .3s, color .3s; }
+.sw .cta { display: inline-flex; align-items: center; justify-content: center; gap: 14px; min-height: 56px; padding: 0 24px 0 20px; border-radius: 8px; background: #fff; color: #005a9e; font-size: 1.1875rem; font-weight: 700; white-space: nowrap; transition: background-color .3s, color .3s; }
 .sw .cta:hover { background: #dff0fd; }
+.sw .browsers { display: flex; flex: none; gap: 6px; transition: filter .45s; }
+.sw .cta-note { max-width: 44ch; margin-top: 12px; font-size: .9375rem; line-height: 1.4; }
 
 /* The small switch */
 .sw .switch { display: inline-flex; align-items: center; gap: 14px; min-height: 48px; border-radius: 8px; font-size: 1.125rem; font-weight: 600; text-align: left; cursor: pointer; }
@@ -64,6 +66,7 @@
 .sw .hero[data-off] .mark { background: #6b6967; color: #fff; }
 .sw .hero[data-off] .cta { background: #5c5a58; color: #fff; }
 .sw .hero[data-off] .shot { filter: grayscale(1); }
+.sw .hero[data-off] .browsers { filter: grayscale(1) brightness(1.7); }
 .sw .hero[data-off] .big-on, .sw .hero[data-off] .is-on { opacity: 0; }
 .sw .hero[data-off] .is-off { opacity: 1; }
 .sw .hero[data-off] .big-knob { color: #8a8886; transform: none; }
@@ -146,6 +149,12 @@
   .sw .options-card { padding: 24px 28px 14px; }
 }
 
+/* The text column of the first screen is at its narrowest just above 900px. */
+@media (max-width: 1199px) {
+  .sw .cta { gap: 10px; padding: 0 16px; font-size: 1.0625rem; }
+  .sw .browsers { gap: 4px; }
+  .sw .browsers img { width: 22px; height: 22px; }
+}
 @media (max-width: 899px) {
   .sw .hero h1 { font-size: min(13vw, 7rem); line-height: .96; white-space: normal; }
   .sw .hero-body { display: block; margin-top: 24px; }

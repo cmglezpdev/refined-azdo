@@ -4,9 +4,9 @@ import '@/styles/page.css'
 import { links } from '@/data/site'
 import Demo from '@/components/Demo.astro'
 import Hero from '@/components/Hero.astro'
+import Install from '@/components/Install.astro'
 import Settings from '@/components/Settings.astro'
 import Shot from '@/components/Shot.astro'
-import Version from '@/components/Version.astro'
 import Base from '@/layouts/Base.astro'
 import FilesTab from '@/mock/FilesTab.astro'
 import PrFeed from '@/mock/PrFeed.astro'
@@ -90,10 +90,7 @@ const footer = [
     <footer class="stage end">
       <div class="wrap">
         <h2>Switch it on.</h2>
-        <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
-          <a class="cta" href={links.store}>Add to Chrome</a>
-          <p class="text-lg"><Version class="after:content-['._']" />Also works in Edge and Brave.</p>
-        </div>
+        <div class="mt-8"><Install /></div>
         <div class="end-links">
           <ul>{footer.map(([text, href]) => <li><a class="link" href={href}>{text}</a></li>)}</ul>
           <p>Not affiliated with Microsoft. File icons by <a class="link" href={links.icons}>Material Icon Theme</a>.</p>
