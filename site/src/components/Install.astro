@@ -1,0 +1,15 @@
+---
+import { links } from '@/data/site'
+import brave from './browsers/brave.svg?url'
+import chrome from './browsers/chrome.svg?url'
+import edge from './browsers/edge.svg?url'
+import Version from './Version.astro'
+
+/** The install button. One store serves every browser here, so the button names none of them and shows their logos. */
+---
+
+<a class="cta" href={links.store}>
+  <span class="browsers">{[chrome, edge, brave].map((logo) => <img src={logo} alt="" width="28" height="28" />)}</span>
+  Add to browser
+</a>
+<p class="cta-note"><Version class="after:content-['._']" />For Chrome, Edge, Brave and other Chromium browsers, from the Chrome Web Store.</p>

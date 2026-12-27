@@ -2,9 +2,9 @@
 import { links, meta } from '@/data/site'
 import Browser from '@/mock/Browser.astro'
 import PrList from '@/mock/PrList.astro'
+import Install from './Install.astro'
 import Mark from './Mark.astro'
 import Shot from './Shot.astro'
-import Version from './Version.astro'
 ---
 
 <header class="hero stage" data-demo data-hero>
@@ -26,8 +26,7 @@ import Version from './Version.astro'
         <p class="text-xl leading-snug font-medium lg:text-[1.375rem]">
           A free browser extension that improves the pull request and file pages of Azure DevOps.
         </p>
-        <a class="cta mt-6" href={links.store}>Add to Chrome</a>
-        <p class="mt-3 text-[0.9375rem]"><Version class="after:content-['._']" />Also works in Edge and Brave.</p>
+        <div class="mt-6"><Install /></div>
       </div>
       <div class="hero-switch">
         <span class="flood" aria-hidden="true"></span>
