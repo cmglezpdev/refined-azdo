@@ -26,6 +26,7 @@ async function openSettings(worker: Worker, page: Page) {
 }
 
 const banner = (page: Page) => page.getByRole('region', { name: /^Version .* is out$/ })
+const checkButton = (page: Page) => page.getByRole('button', { name: 'Check for updates' })
 
 test('a newer release marks the icon and shows how to update, until the check is turned off', async ({ context, page }) => {
   const worker = await serviceWorker(context)
@@ -44,6 +45,7 @@ test('a newer release marks the icon and shows how to update, until the check is
 
   await page.getByRole('checkbox', { name: /^New versions/ }).uncheck()
   await expect(banner(page)).toHaveCount(0)
+  await expect(checkButton(page)).toHaveCount(0)
   await badge(worker).toBe('')
   await title(worker).toBe('Refined AzDO settings')
 
@@ -91,6 +93,27 @@ test('the check reads the latest release from GitHub, and a failed answer keeps 
   expect(await stored()).toEqual({ version: '99.1.0', url: releaseUrl('99.1.0') })
   await badge(worker).toBe('NEW')
   noErrors()
+})
+
+test('the settings page asks GitHub when it opens and on a click, and says when it last got an answer', async ({ context, page }) => {
+  const worker = await serviceWorker(context)
+  const installed = await worker.evaluate(() => (globalThis as any).chrome.runtime.getManifest().version as string)
+  let answer: { status: number; json: unknown } = { status: 200, json: { tag_name: `v${installed}`, html_url: releaseUrl(installed) } }
+  await context.route(LATEST, (route) => route.fulfill(answer))
+
+  await openSettings(worker, page)
+  await expect(page.getByText('You have the latest version. Last checked just now', { exact: true })).toBeVisible()
+  await expect(banner(page)).toHaveCount(0)
+
+  answer = { status: 200, json: { tag_name: 'v99.2.0', html_url: releaseUrl('99.2.0') } }
+  await checkButton(page).click()
+  await expect(banner(page).getByRole('heading')).toHaveText('Version 99.2.0 is out')
+  await badge(worker).toBe('NEW')
+
+  answer = { status: 500, json: {} }
+  await checkButton(page).click()
+  await expect(page.getByText('Could not reach GitHub. Last checked just now', { exact: true })).toBeVisible()
+  await expect(banner(page).getByRole('heading')).toHaveText('Version 99.2.0 is out')
 })
 
 test('a copy from GitHub has an orange icon, until the setting turns it off', async ({ context, page }) => {

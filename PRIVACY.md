@@ -16,7 +16,7 @@ Nothing of this leaves your browser, except that your browser syncs the settings
 
 ## Other requests
 
-A copy installed from a release zip, and not from a store, asks the GitHub API once every few hours for the latest release of this extension. That request carries no data about you or your Azure DevOps. You can turn it off in the settings. A copy installed from a store makes no such request.
+A copy installed from a release zip, and not from a store, asks the GitHub API for the latest release of this extension every 6 hours, and when you open its settings page. That request carries no data about you or your Azure DevOps. You can turn it off in the settings. A copy installed from a store makes no such request.
 
 ## No tracking
 

@@ -115,7 +115,7 @@ Use the same folder each time, because the browser gives an unpacked extension i
 
 The extension talks to Azure DevOps, with the session of your browser. It has no server and no tracking. Your settings are in the browser's own sync storage.
 
-Every few hours it also asks GitHub for the latest release of this repository. That call has no sign-in and sends nothing from Azure DevOps. To stop it, turn off **New versions** in the settings.
+Every 6 hours, and when you open its settings page, it also asks GitHub for the latest release of this repository. That call has no sign-in and sends nothing from Azure DevOps. To stop it, turn off **New versions** in the settings.
 
 The **Waiting on** section writes nothing to the pull request. What you hide there is saved in this browser only. When a linked pull request is in another organization, the extension reads it from there, with your sign-in to that organization or with the token you saved for it. A token stays in this browser, unencrypted, and goes only to its own organization.
 

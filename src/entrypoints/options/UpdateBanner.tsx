@@ -1,28 +1,13 @@
-import { useEffect, useState } from 'react'
 import { browser } from 'wxt/browser'
-import { availableUpdate, installedVersion, readLatestRelease, RELEASE_KEY } from '@/app/updates'
+import { availableUpdate, installedVersion, RELEASE_KEY } from '@/app/updates'
 import { GITHUB_REPO } from '@/constants'
 import type { Release } from '@/domain/version'
+import { useLocal } from './useLocal'
 
 const INSTALL_STEPS = `https://github.com/${GITHUB_REPO}#1-download-the-extension`
 
-function useLatestRelease(): Release | undefined {
-  const [latest, setLatest] = useState<Release>()
-  useEffect(() => {
-    const load = () => void readLatestRelease().then(setLatest)
-    const onChange = (changes: Record<string, unknown>) => {
-      if (RELEASE_KEY in changes) load()
-    }
-    const { onChanged } = browser.storage.local
-    onChanged.addListener(onChange)
-    load()
-    return () => onChanged.removeListener(onChange)
-  }, [])
-  return latest
-}
-
 export function UpdateBanner({ enabled }: { enabled: boolean }) {
-  const update = availableUpdate(useLatestRelease(), enabled)
+  const update = availableUpdate(useLocal<Release>(RELEASE_KEY), enabled)
   if (!update) return null
   return (
     <section className="update" aria-labelledby="update-title">

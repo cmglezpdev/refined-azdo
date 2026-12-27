@@ -5,10 +5,12 @@ import { loadSettings, PREFIX } from './settings'
 
 /*
  * Loaded unpacked, the extension is never updated by the browser. The service worker asks GitHub for the
- * latest release and keeps it in `latestRelease`. The icon's badge and the settings page's banner both show
- * `availableUpdate` of that.
+ * latest release every 6 hours, and the settings page asks when it opens and on a click. Both keep it in
+ * `latestRelease`. The icon's badge and the settings page's banner both show `availableUpdate` of that.
  */
 export const RELEASE_KEY = 'latestRelease'
+/** When the last check got an answer, in milliseconds. */
+export const CHECKED_KEY = 'lastCheckedAt'
 const LATEST_URL = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`
 const ALARM = 'update-check'
 const EVERY_MINUTES = 6 * 60
@@ -37,16 +39,43 @@ async function showBadge() {
   ])
 }
 
-async function checkForUpdate() {
-  if (!(await loadSettings()).updateCheck) return
+export type CheckResult = { kind: 'upToDate' } | { kind: 'available'; version: string } | { kind: 'throttled' } | { kind: 'failed' }
+
+/** Asks GitHub, or the store that installed this copy, whether a newer version is out. */
+export async function checkForUpdate(): Promise<CheckResult> {
+  const result = updatedByStore() ? await askStore() : await askGitHub()
+  if (result.kind === 'upToDate' || result.kind === 'available') await browser.storage.local.set({ [CHECKED_KEY]: Date.now() })
+  return result
+}
+
+async function askGitHub(): Promise<CheckResult> {
   try {
     const response = await fetch(LATEST_URL, { headers: { Accept: 'application/vnd.github+json' } })
     // A failed or odd answer keeps the release seen last.
     const release = response.ok ? parseRelease(await response.json()) : null
-    if (release) await browser.storage.local.set({ [RELEASE_KEY]: release })
+    if (!release) return { kind: 'failed' }
+    await browser.storage.local.set({ [RELEASE_KEY]: release })
+    return isNewer(release.version, installedVersion()) ? { kind: 'available', version: release.version } : { kind: 'upToDate' }
   } catch (error) {
     console.warn('Refined AzDO could not check for a new version', error)
+    return { kind: 'failed' }
   }
+}
+
+/** The browser checks its store by itself every few hours. This asks now, and the browser refuses when asked too often. */
+async function askStore(): Promise<CheckResult> {
+  try {
+    const { status, version } = await browser.runtime.requestUpdateCheck()
+    if (status === 'throttled') return { kind: 'throttled' }
+    return status === 'update_available' && version ? { kind: 'available', version } : { kind: 'upToDate' }
+  } catch (error) {
+    console.warn('Refined AzDO could not check for a new version', error)
+    return { kind: 'failed' }
+  }
+}
+
+async function checkIfOn() {
+  if ((await loadSettings()).updateCheck) await checkForUpdate()
 }
 
 export function watchForUpdates() {
@@ -55,16 +84,16 @@ export function watchForUpdates() {
   const start = () => {
     void browser.alarms.create(ALARM, { periodInMinutes: EVERY_MINUTES })
     void showBadge()
-    void checkForUpdate()
+    void checkIfOn()
   }
   browser.runtime.onInstalled.addListener(start)
   browser.runtime.onStartup.addListener(start)
-  browser.alarms.onAlarm.addListener(({ name }) => name === ALARM && void checkForUpdate())
+  browser.alarms.onAlarm.addListener(({ name }) => name === ALARM && void checkIfOn())
   browser.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && RELEASE_KEY in changes) void showBadge()
     if (area === 'sync' && Object.keys(changes).some((key) => key.startsWith(`${PREFIX}updateCheck`))) {
       void showBadge()
-      void checkForUpdate()
+      void checkIfOn()
     }
   })
 }

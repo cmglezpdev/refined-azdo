@@ -113,7 +113,7 @@ Keeps the user's settings in sync storage. In local storage it keeps the commits
 alarms:
 
 ```text
-Used only by the update check of copies installed from a GitHub release zip. An alarm asks GitHub for the latest release every few hours, so the icon can show NEW. Copies installed from the Chrome Web Store do not use it.
+Used only by the update check of copies installed from a GitHub release zip. An alarm asks GitHub for the latest release every 6 hours, so the icon can show NEW. Copies installed from the Chrome Web Store do not use it.
 ```
 
 Host permissions (https://dev.azure.com/* and https://*.visualstudio.com/*):
