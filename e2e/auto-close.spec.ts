@@ -78,7 +78,7 @@ test('writes nothing when signed out, and nothing on the PR of somebody else', a
 
   await signInAs(context, 'somebody-else')
   await page.reload()
-  await expect(page.getByRole('button', { name: 'Change target branch' })).toBeVisible()
+  await ready(page)
   await page.waitForTimeout(SETTLE_MS)
   expect(writes).toEqual([])
 })
