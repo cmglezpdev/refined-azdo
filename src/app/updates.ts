@@ -11,6 +11,8 @@ import { loadSettings, PREFIX } from './settings'
 export const RELEASE_KEY = 'latestRelease'
 /** When the last check got an answer, in milliseconds. */
 export const CHECKED_KEY = 'lastCheckedAt'
+/** The version whose notes the user was last told about. */
+export const LAST_SEEN_KEY = 'lastSeenVersion'
 /** The version that the store copy downloaded. The browser installs it when the service worker stops, or on a reload. */
 export const READY_KEY = 'readyUpdate'
 const LATEST_URL = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`
@@ -90,7 +92,16 @@ function watchStoreUpdates() {
   browser.runtime.onStartup.addListener(() => void forgetInstalled())
 }
 
+async function saveSeenVersionIfNone(version: string) {
+  if (!(LAST_SEEN_KEY in (await browser.storage.local.get(LAST_SEEN_KEY)))) await browser.storage.local.set({ [LAST_SEEN_KEY]: version })
+}
+
 export function watchForUpdates() {
+  // A new user has nothing to be told about. One updating from an older version may have none saved yet.
+  browser.runtime.onInstalled.addListener(({ reason, previousVersion }) => {
+    if (reason === 'install') void browser.storage.local.set({ [LAST_SEEN_KEY]: installedVersion() })
+    if (reason === 'update' && previousVersion) void saveSeenVersionIfNone(previousVersion)
+  })
   if (updatedByStore()) return watchStoreUpdates()
   // Alarms and badges can be lost when the browser restarts.
   const start = () => {

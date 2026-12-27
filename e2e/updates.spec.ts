@@ -1,6 +1,6 @@
 import type { BrowserContext, Page, Worker } from '@playwright/test'
 import { GITHUB_REPO } from '../src/constants'
-import { expect, saveSettings, test } from './harness'
+import { expect, LIVE, saveSettings, test } from './harness'
 
 const LATEST = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`
 const releaseUrl = (version: string) => `https://github.com/${GITHUB_REPO}/releases/tag/v${version}`
@@ -151,6 +151,26 @@ test('the settings page lists what each version brought, with the installed one 
   await expect(older.getByRole('listitem').first()).toBeHidden()
   await older.getByText(/^Version /).click()
   await expect(older.getByRole('listitem').first()).toBeVisible()
+})
+
+test('after an update, Azure DevOps says so once, and opens the notes of the new version', async ({ context, page }) => {
+  const worker = await serviceWorker(context)
+  const installed = await worker.evaluate(() => (globalThis as any).chrome.runtime.getManifest().version as string)
+  const lastSeen = () => worker.evaluate(() => (globalThis as any).chrome.storage.local.get('lastSeenVersion').then((all: any) => all.lastSeenVersion))
+  // A new install has nothing to tell.
+  await expect.poll(lastSeen).toBe(installed)
+
+  await worker.evaluate(() => (globalThis as any).chrome.storage.local.set({ lastSeenVersion: '0.1.0' }))
+  await page.goto(`${LIVE.repo}/pullrequest/${LIVE.prId}`)
+  const toast = page.locator('.azx-toast').filter({ hasText: `Refined AzDO updated to ${installed}` })
+  await expect(toast).toBeVisible()
+  expect(await lastSeen()).toBe(installed)
+
+  const opened = context.waitForEvent('page')
+  await toast.getByRole('button', { name: "See what's new" }).click()
+  const settings = await opened
+  await expect(settings.getByRole('region', { name: "What's new" })).toBeInViewport()
+  await expect(settings.getByRole('region', { name: "What's new" }).getByRole('group').first()).toContainText(`Version ${installed}`)
 })
 
 test('a copy from GitHub has an orange icon, until the setting turns it off', async ({ context, page }) => {

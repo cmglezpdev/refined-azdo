@@ -14,6 +14,7 @@ import { FoldedFeed } from '@/features/folded-feed/FoldedFeed'
 import { parseRoute, repoUrl, type Route } from './route'
 import type { Settings } from './settings'
 import { ToastProvider } from './toast'
+import { UpdatedToast } from './updatedToast'
 import { useSettings } from './useSettings'
 
 export type PrRoute = Extract<Route, { kind: 'pr' }>
@@ -24,6 +25,9 @@ export function App({ href }: { href: string }) {
   return (
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
+        <Contained>
+          <UpdatedToast />
+        </Contained>
         {settings.materialIcons && (
           <Contained>
             <StockIcons />

@@ -1,3 +1,5 @@
+import { isNewer } from './version'
+
 export interface Note {
   /** The scope of the commit, such as `pr-list`, or empty. */
   area: string
@@ -44,3 +46,7 @@ export function parseChangelog(markdown: string): Entry[] {
   return entries
 }
 
+
+/** The entries after the version whose notes the user saw last, up to the installed one. */
+export const entriesSince = (entries: Entry[], lastSeen: string, installed: string) =>
+  entries.filter(({ version }) => isNewer(version, lastSeen) && !isNewer(version, installed))

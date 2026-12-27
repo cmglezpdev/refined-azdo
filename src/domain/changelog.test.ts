@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
-import { parseChangelog } from './changelog'
+import { entriesSince, parseChangelog } from './changelog'
 
 const CHANGELOG = `# Changelog
 
@@ -77,4 +77,13 @@ test('the CHANGELOG.md of the repository has the version in package.json first',
   const [latest] = parseChangelog(readFileSync('CHANGELOG.md', 'utf8'))
   expect(latest!.version).toBe(JSON.parse(readFileSync('package.json', 'utf8')).version)
   expect(latest!.features.length + latest!.fixes.length).toBeGreaterThan(0)
+})
+
+test('the versions after the one seen last, up to the installed one', () => {
+  const entries = parseChangelog(CHANGELOG)
+  const versions = (lastSeen: string, installed: string) => entriesSince(entries, lastSeen, installed).map(({ version }) => version)
+  expect(versions('0.1.0', '0.4.0')).toEqual(['0.4.0', '0.3.1'])
+  expect(versions('0.3.1', '0.4.0')).toEqual(['0.4.0'])
+  expect(versions('0.1.0', '0.3.1')).toEqual(['0.3.1'])
+  expect(versions('0.4.0', '0.4.0')).toEqual([])
 })
