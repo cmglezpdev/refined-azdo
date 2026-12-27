@@ -140,6 +140,19 @@ test('a copy from the store asks the browser, and offers to install the version 
   await expect(ready).toHaveCount(0)
 })
 
+test('the settings page lists what each version brought, with the installed one open', async ({ context, page }) => {
+  const worker = await serviceWorker(context)
+  const installed = await worker.evaluate(() => (globalThis as any).chrome.runtime.getManifest().version as string)
+  await openSettings(worker, page)
+  const versions = page.getByRole('region', { name: "What's new" }).getByRole('group')
+  await expect(versions.first()).toContainText(`Version ${installed}`)
+  await expect(versions.first().getByRole('listitem').first()).toBeVisible()
+  const older = versions.nth(1)
+  await expect(older.getByRole('listitem').first()).toBeHidden()
+  await older.getByText(/^Version /).click()
+  await expect(older.getByRole('listitem').first()).toBeVisible()
+})
+
 test('a copy from GitHub has an orange icon, until the setting turns it off', async ({ context, page }) => {
   const worker = await serviceWorker(context)
   const noErrors = watchErrors(worker)

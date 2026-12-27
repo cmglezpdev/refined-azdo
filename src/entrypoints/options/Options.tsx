@@ -4,6 +4,7 @@ import { DEFAULT_SETTINGS, type Settings } from '@/app/settings'
 import { installedVersion, updatedByStore } from '@/app/updates'
 import { GITHUB_REPO } from '@/constants'
 import { STATUSES } from '@/domain/prStatus'
+import { Changelog } from './Changelog'
 import { Prompts } from './Prompts'
 import { Tokens } from './Tokens'
 import { UpdateBanner } from './UpdateBanner'
@@ -138,6 +139,8 @@ export function Options() {
       <Prompts prompts={settings.prompts} onChange={(prompts) => change({ prompts })} />
 
       <Tokens />
+
+      <Changelog />
     </main>
   )
 }

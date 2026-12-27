@@ -110,6 +110,15 @@ article { display: flex; flex-direction: column; gap: 16px; padding-bottom: 24px
 .variables { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
 
 a { color: var(--link); }
+.changelog { display: flex; flex-direction: column; }
+.changelog details { padding: 12px 0; border-top: 1px solid var(--line); }
+.changelog details:first-child { padding-top: 0; border-top: 0; }
+.changelog details:last-child { padding-bottom: 0; }
+.changelog summary { font-weight: 600; cursor: pointer; }
+.changelog summary .hint { margin-left: 8px; font-weight: 400; }
+.changelog h3 { margin: 12px 0 4px; color: var(--muted); font-size: 12px; line-height: 16px; font-weight: 600; }
+.changelog ul { display: flex; flex-direction: column; gap: 6px; margin: 0; padding-left: 20px; }
+.area { margin-right: 8px; padding: 1px 8px; border-radius: 120px; background: var(--subtle); font-size: 12px; line-height: 16px; white-space: nowrap; }
 .tokens { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .tokens li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .tokens .hint { display: block; }
