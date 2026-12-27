@@ -66,7 +66,7 @@ const GROUPS = [
       {
         key: 'updateCheck',
         label: 'New versions',
-        hint: 'Asks GitHub for the latest release every few hours, and marks the icon when there is a new one.',
+        hint: 'Asks GitHub for the latest release every 6 hours, and marks the icon when there is a new one.',
         githubOnly: true,
       },
       {

@@ -4,9 +4,11 @@ import { DEFAULT_SETTINGS, type Settings } from '@/app/settings'
 import { installedVersion, updatedByStore } from '@/app/updates'
 import { GITHUB_REPO } from '@/constants'
 import { STATUSES } from '@/domain/prStatus'
+import { Changelog } from './Changelog'
 import { Prompts } from './Prompts'
 import { Tokens } from './Tokens'
 import { UpdateBanner } from './UpdateBanner'
+import { UpdateCheck } from './UpdateCheck'
 import { useDraft, type SaveStatus } from './useDraft'
 
 const AUTO_CLOSE: { value: Settings['autoCloseBotSummaries']; label: string; hint: string }[] = [
@@ -30,13 +32,19 @@ export function Options() {
     <main>
       <header>
         <div className="title">
-          <h1>Refined AzDO</h1>
-          <span className="hint">
-            Version {installedVersion()} from{' '}
-            <a className="link" href={SOURCE.url} target="_blank" rel="noreferrer">
-              {SOURCE.name}
-            </a>
-          </span>
+          <img src={settings.orangeIcon && !FROM_STORE ? '/icon-dev-128.png' : '/icon-128.png'} alt="" width={40} height={40} />
+          <div>
+            <div className="title-line">
+              <h1>Refined AzDO</h1>
+              <span className="hint">
+                Version {installedVersion()} from{' '}
+                <a className="link" href={SOURCE.url} target="_blank" rel="noreferrer">
+                  {SOURCE.name}
+                </a>
+              </span>
+            </div>
+            {(FROM_STORE || settings.updateCheck) && <UpdateCheck />}
+          </div>
         </div>
         <Status status={status} />
       </header>
@@ -131,6 +139,8 @@ export function Options() {
       <Prompts prompts={settings.prompts} onChange={(prompts) => change({ prompts })} />
 
       <Tokens />
+
+      <Changelog />
     </main>
   )
 }
