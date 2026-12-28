@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/cmglezpdev/refined-azdo/compare/v0.4.0...v0.5.0) (2026-12-27)
+
+
+### Features
+
+* **updates:** check for a new version from the settings page, and show what each version brought ([#32](https://github.com/cmglezpdev/refined-azdo/issues/32)) ([394f317](https://github.com/cmglezpdev/refined-azdo/commit/394f317ee8c01d9b2c4dcd5fe5355a9963e07fa3))
+
 ## [0.4.0](https://github.com/cmglezpdev/refined-azdo/compare/v0.3.1...v0.4.0) (2026-12-22)
 
 
